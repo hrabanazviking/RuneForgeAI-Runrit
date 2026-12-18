@@ -1,0 +1,152 @@
+/* fair.css — the Fair View's complete standalone stylesheet (WS-5, W9).
+   Built on DESIGN §4.1's tokens, scoped under .fair so the sheet never
+   leaks into the raw bench. Self-contained: no external fonts, nothing
+   fetched. Fallback stacks only. Media is never stretched or squashed
+   (§5.4): images keep true aspect via width/height attributes in the
+   markup plus max-width:100% and height:auto here. */
+
+.fair{
+  --ink:#17141f;
+  --ink-soft:#4a4358;
+  --ground:#ece7db;
+  --page:#fbf9f4;
+  --violet:#5b2ea6;
+  --violet-deep:#3d1d73;
+  --silver:#c9c4d4;
+  --silver-dark:#8b8499;
+  --gold:#b98a2f;
+  --blood:#a31621;
+  --moss:#3e6b34;
+  --night:#100d18;
+  --night-2:#1c1829;
+  --night-line:#322b47;
+  --radius:8px;
+  --serif:"Cinzel",Georgia,"Times New Roman",serif;
+  --sans:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --read:Georgia,"Iowan Old Style","Times New Roman",serif;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+  background:var(--page);
+  color:var(--ink);
+  font-family:var(--read);
+  font-size:18px;
+  line-height:1.65;
+  padding:52px 64px 60px;
+  border-radius:var(--radius);
+  position:relative;
+}
+.fair *{box-sizing:border-box}
+
+/* ---------- the floating chip (DESIGN §6.3) ---------- */
+.fair .fairchip{
+  position:absolute;top:14px;right:16px;
+  font-family:var(--sans);font-size:12px;color:var(--ink-soft);
+  border:1px solid var(--silver);border-radius:999px;
+  padding:5px 12px;background:var(--page);
+}
+.fair .fairchip a{color:var(--violet);text-decoration:none}
+.fair .fairchip a:hover{text-decoration:underline}
+
+/* ---------- mode crossfade (DESIGN §6.3: 150 ms, never a blank) ---------- */
+.fair.mode-fade{transition:opacity 150ms ease}
+.mode-fade{transition:opacity 150ms ease}
+
+/* ---------- headings: carved serif, hairline silver rules ---------- */
+.fair h1,.fair h2,.fair h3,.fair h4,.fair h5,.fair h6{
+  font-family:var(--serif);color:var(--violet-deep);line-height:1.25;
+}
+.fair h1{font-size:31px;letter-spacing:.04em;border-bottom:2px solid var(--silver);padding-bottom:10px;margin:0 0 20px}
+.fair h2{font-size:22px;letter-spacing:.03em;border-bottom:1px solid var(--silver);padding-bottom:5px;margin:30px 0 10px}
+.fair h3{font-size:18px;letter-spacing:.02em;margin:24px 0 8px}
+.fair h4{font-size:16px;margin:20px 0 6px}
+.fair h5{font-size:14.5px;margin:18px 0 6px}
+.fair h6{font-size:13.5px;margin:16px 0 6px;color:var(--ink-soft)}
+
+/* ---------- reading body: 72ch measure ---------- */
+.fair p{margin:0 0 13px;max-width:72ch}
+.fair ul,.fair ol{margin:0 0 13px;padding-left:22px;max-width:72ch}
+.fair li{margin:0 0 4px}
+.fair li > ul,.fair li > ol{margin:4px 0 4px}
+.fair a{color:var(--violet);text-decoration:none}
+.fair a:hover{text-decoration:underline}
+.fair strong{font-weight:700}
+.fair hr{border:none;border-top:1px solid var(--silver);margin:24px 0}
+
+/* ---------- code on night stone ---------- */
+.fair code{
+  font-family:var(--mono);font-size:14.5px;
+  background:var(--night);color:#e8e2f4;
+  padding:1px 5px;border-radius:4px;
+}
+.fair pre{
+  background:var(--night);color:#e8e2f4;
+  border-radius:var(--radius);padding:15px 18px;overflow-x:auto;
+  font-family:var(--mono);font-size:13.5px;line-height:1.6;
+  margin:0 0 16px;max-width:100%;
+}
+.fair pre code{background:none;color:inherit;padding:0;font-size:inherit}
+
+/* ---------- tables: silver-ruled, violet header row ---------- */
+.fair table{border-collapse:collapse;margin:0 0 16px;font-size:15px}
+.fair th{background:var(--violet);color:#fff;text-align:left;font-family:var(--sans);font-weight:600}
+.fair th,.fair td{border:1px solid var(--silver);padding:6px 12px}
+
+/* ---------- blockquote: the violet bar ---------- */
+.fair blockquote{
+  border-left:4px solid var(--violet);margin:0 0 13px;
+  padding:2px 0 2px 16px;color:var(--ink-soft);font-style:italic;
+}
+.fair blockquote p{margin:0 0 8px}
+
+/* ---------- task lists: true checkboxes, sized to the text ---------- */
+.fair ul.task,.fair ul.task-list,.fair ul.contains-task-list{list-style:none;padding-left:2px}
+.fair li.task,.fair li.task-list-item{list-style:none}
+.fair input[type="checkbox"]{
+  width:1em;height:1em;margin:0 .45em 0 0;
+  accent-color:var(--violet);vertical-align:-.12em;
+}
+
+/* ---------- front matter ---------- */
+.fair .front-matter{
+  font-family:var(--mono);font-size:13px;line-height:1.6;color:var(--ink-soft);
+  background:var(--ground);border:1px solid var(--silver);border-radius:var(--radius);
+  padding:12px 16px;margin:0 0 20px;white-space:pre-wrap;word-break:break-word;
+}
+
+/* ---------- source anchors (DESIGN §6.6): faint at rest, visible on
+   hover/focus, absolutely placed so they never shift the layout ---------- */
+.fair .src-anchor{
+  position:absolute;left:-1.7em;top:.15em;
+  font-family:var(--sans);font-size:11px;line-height:1;
+  color:var(--silver-dark);text-decoration:none;
+  opacity:.35;transition:opacity 150ms ease;
+}
+.fair *:hover > .src-anchor,
+.fair *:focus-within > .src-anchor,
+.fair .src-anchor:focus-visible{opacity:1;color:var(--violet)}
+
+/* ---------- media: true aspect, always (§5.4, §6.6) ---------- */
+.fair img{max-width:100%;height:auto}
+.fair video{max-width:100%;height:auto}
+.fair audio{max-width:100%}
+.fair .fair-media{margin:0 0 16px;text-align:center}
+.fair .fair-media img{max-width:100%;height:auto}
+.fair .fair-media video{max-width:100%;height:auto}
+.fair .fair-media figcaption{
+  font-family:var(--sans);font-size:13px;color:var(--ink-soft);
+  margin-top:8px;text-align:center;
+}
+
+/* ---------- tablet folding ---------- */
+@media (max-width:900px){
+  .fair{padding:36px 22px 44px;font-size:17px}
+  .fair h1{font-size:26px}
+  .fair h2{font-size:20px}
+  .fair .src-anchor{left:-1.3em}
+}
+
+/* ---------- reduced motion stills everything ---------- */
+@media (prefers-reduced-motion:reduce){
+  .fair,.fair *,.fair *::before,.fair *::after{
+    transition:none !important;animation:none !important;
+  }
+}
