@@ -269,7 +269,7 @@ def build_server(cfg, host=None, port=None):
                     or (path.startswith("/file/") and path.endswith("/copy"))):
                 _run_wsgi(self, hall_app, method, path, query, raw_body, cfg)
                 return
-            ctx = RequestContext(cfg=cfg, accounts=accounts, sessions=sessions, form=form, cookies=cookie_dict, account=account, session_token=token, user_agent=self.headers.get("User-Agent", ""), body=raw_body, store=store, stones=stones)
+            ctx = RequestContext(cfg=cfg, accounts=accounts, sessions=sessions, form=form, cookies=cookie_dict, account=account, session_token=token, user_agent=self.headers.get("User-Agent", ""), body=raw_body, store=store, stones=stones, hall_store=hall_store, agent_store=agent_store, agent_seats=agent_seats)
             handler = None
             for (m, parts, h) in compiled:
                 if m != method:

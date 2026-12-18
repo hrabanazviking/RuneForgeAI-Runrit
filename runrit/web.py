@@ -30,3 +30,6 @@ class RequestContext:
     path_params: dict = field(default_factory=dict)
     store: object = None
     stones: object = None
+    hall_store: object = None
+    agent_store: object = None
+    agent_seats: object = None

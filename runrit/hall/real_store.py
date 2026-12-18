@@ -277,6 +277,17 @@ class RealStore:
     def shelves(self, account: Account) -> list[Shelf]:
         return [s for s in self._shelves.values() if s.owner_id == account.id]
 
+    def remove_grant(self, file_id: str, account_id: str) -> bool:
+        """Withdraw a grant (the Share dialog's Revoke, DESIGN 7.1)."""
+        before = len(self._grants)
+        self._grants = [g for g in self._grants
+                        if not (g.file_id == file_id
+                                and g.account_id == account_id)]
+        if len(self._grants) != before:
+            self._save_hall()
+            return True
+        return False
+
     def grants_for(self, file_id: str) -> list[Grant]:
         return [g for g in self._grants if g.file_id == file_id]
 

@@ -51,3 +51,64 @@ if (F && F.fileId && window.RunritPanel && window.RunritHttpStore) {
   }
   F.registerPanelHandler('stones', () => { ensurePanel().open(); });
 }
+
+// --- The Share door (WS-7's grants, DESIGN 7.1) ----------------------
+// A plain form over the share endpoints: name a holder (person or
+// agent seat), choose the role with its gloss, Grant; the holders
+// list names everyone with their kind and role, each with Revoke.
+if (F && F.fileId) {
+  let sharePanel = null;
+  function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  async function refreshShare() {
+    const res = await fetch('/file/' + encodeURIComponent(F.fileId) + '/share');
+    const list = document.getElementById('share-holders');
+    if (!res.ok) { list.textContent = 'The holders could not be listed.'; return; }
+    const data = await res.json();
+    list.innerHTML = data.holders.map((h) =>
+      '<li>' + esc(h.holder) + ' \u00b7 ' + esc(h.kind) + ' \u00b7 ' + esc(h.role) +
+      (h.role !== 'owner' ? ' <button type="button" data-revoke="' + esc(h.holder) + '">Revoke</button>' : '') +
+      '</li>').join('');
+    list.querySelectorAll('[data-revoke]').forEach((b) => b.addEventListener('click', async () => {
+      await fetch('/file/' + encodeURIComponent(F.fileId) + '/share/revoke', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ holder: b.getAttribute('data-revoke') }),
+      });
+      refreshShare();
+    }));
+  }
+  F.registerPanelHandler('share', () => {
+    if (!sharePanel) {
+      sharePanel = document.createElement('section');
+      sharePanel.className = 'share-panel';
+      sharePanel.innerHTML =
+        '<h2>Share this file</h2>' +
+        '<label>Hall-name or agent name <input id="share-holder" type="text"></label>' +
+        '<label>Role <select id="share-role">' +
+        '<option value="reader">Reader \u2014 may read and take copies</option>' +
+        '<option value="rune-keeper">Rune-keeper \u2014 may read and carve</option>' +
+        '<option value="steward">Steward \u2014 may read, carve, share onward, restore</option>' +
+        '</select></label>' +
+        '<button type="button" id="share-grant">Grant</button>' +
+        '<p id="share-note" role="status"></p>' +
+        '<h3>Who holds this file</h3><ul id="share-holders"></ul>' +
+        '<button type="button" id="share-close">Close</button>';
+      document.body.appendChild(sharePanel);
+      sharePanel.querySelector('#share-close').addEventListener('click', () => { sharePanel.hidden = true; });
+      sharePanel.querySelector('#share-grant').addEventListener('click', async () => {
+        const note = sharePanel.querySelector('#share-note');
+        const res = await fetch('/file/' + encodeURIComponent(F.fileId) + '/share', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            holder: sharePanel.querySelector('#share-holder').value,
+            role: sharePanel.querySelector('#share-role').value,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        note.textContent = res.ok ? (data.message || 'Granted.') : (data.error || 'The grant was refused.');
+        if (res.ok) refreshShare();
+      });
+    }
+    sharePanel.hidden = false;
+    refreshShare();
+  });
+}

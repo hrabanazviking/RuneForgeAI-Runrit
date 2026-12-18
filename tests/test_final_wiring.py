@@ -138,6 +138,72 @@ class FinalWiringTest(unittest.TestCase):
             headers={"Authorization": "Bearer rr_not-a-real-rune"})
         self.assertIn(status, (401, 403))
 
+# -- sharing: the grant gate on the file endpoints ----------------
+    def test_share_grant_gates_the_bench(self):
+        from runrit.store import Carver
+        rec = self.server.store.create(
+            "hall/owned.md", b"# Owned\n", owner=str(self.warden.id))
+        fid = rec.file_id
+        self.server.stones.cut(fid, b"# Owned\n",
+                               Carver(name="wanda", kind="human"),
+                               fold=False)
+        guest = self.server.accounts.create_person("guest", "guest-pw-123")
+        gtoken = self.server.sessions.create(guest.id)
+        gcookie = {"Cookie": "runrit_session=" + gtoken}
+        jh = {**self.cookie, "Content-Type": "application/json"}
+        gj = {**gcookie, "Content-Type": "application/json"}
+        # no grant: the bench refuses the stranger outright
+        status, _ = self.req("GET", "/file/%s/raw" % fid, headers=gcookie)
+        self.assertEqual(status, 403)
+        # the owner grants Reader passage
+        status, body = self.req(
+            "POST", "/file/%s/share" % fid,
+            body=json.dumps({"holder": "guest", "role": "reader"}),
+            headers=jh)
+        self.assertEqual(status, 200, body)
+        self.assertIn("Granted", body)
+        # the guest reads — and the hall shows the file as shared
+        status, body = self.req("GET", "/file/%s/raw" % fid,
+                                headers=gcookie)
+        self.assertEqual(status, 200)
+        self.assertEqual(body, "# Owned\n")
+        status, body = self.req("GET", "/api/files", headers=gcookie)
+        self.assertIn("owned.md", body)
+        # a Reader's carve is refused (Reader is a reading desk)
+        status, _ = self.req(
+            "POST", "/file/%s/carve" % fid,
+            body=json.dumps({"content": "# Stolen\n"}), headers=gj)
+        self.assertEqual(status, 403)
+        # grant a seat Steward passage; the seat's own door honours it
+        fh = {**self.cookie,
+              "Content-Type": "application/x-www-form-urlencoded"}
+        status, _ = self.req(
+            "POST", "/hall/accounts/seats",
+            body=self.form(seat_name="Huginn", keeper="wanda",
+                           reach="granted-only", powers=["read"]),
+            headers=fh)
+        self.assertEqual(status, 200)
+        status, body = self.req(
+            "POST", "/file/%s/share" % fid,
+            body=json.dumps({"holder": "Huginn", "role": "steward"}),
+            headers=jh)
+        self.assertEqual(status, 200, body)
+        status, body = self.req(
+            "POST", "/hall/accounts/seats/Huginn/runes", headers=fh)
+        self.assertEqual(status, 200)
+        secret = re.search(r"rr_[A-Za-z0-9_\-]+", body).group(0)
+        auth = {"Authorization": "Bearer " + secret}
+        status, body = self.req("GET", "/agent/files/%s" % fid,
+                                headers=auth)
+        self.assertEqual(status, 200, body)
+        # revoke the guest; the door closes again
+        status, _ = self.req(
+            "POST", "/file/%s/share/revoke" % fid,
+            body=json.dumps({"holder": "guest"}), headers=jh)
+        self.assertEqual(status, 200)
+        status, _ = self.req("GET", "/file/%s/raw" % fid, headers=gcookie)
+        self.assertEqual(status, 403)
+
     def test_admin_pages_require_warden(self):
         status, _ = self.req("GET", "/hall/accounts")
         self.assertEqual(status, 403)
