@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stone Row — demo</title><link rel="stylesheet" href="stonerow.css">
+<style>body{margin:0;background:var(--ground);color:var(--ink);font-family:-apple-system,'Segoe UI',Roboto,sans-serif}.ground{max-width:760px;margin:2rem auto;background:var(--page);border:1px solid var(--silver);border-radius:8px;padding:2rem;min-height:60vh}h1{font-family:Cinzel,Georgia,serif;color:var(--violet-deep)}#toast{position:fixed;left:1rem;bottom:1rem;background:var(--night);color:#fff;padding:.5rem .8rem;border-radius:8px;opacity:0}.open-btn{background:var(--violet);color:#fff;border:0;border-radius:999px;padding:.6rem 1.1rem;cursor:pointer}</style></head>
+<body><main class="ground"><h1>tide-verses.md</h1><p>The tide comes in at dawn; it writes on the sand, then takes its words away.</p><button class="open-btn" id="open" type="button">⛏ Stones</button><pre id="log" aria-live="polite"></pre></main><div id="panel-root"></div><div id="toast" role="status"></div>
+<!-- Fixture load via shim: fixture script assigns module.exports -->
+<script>var module={exports:{}};</script>
+<script src="fixtures/stones-fixture.js"></script>
+<script src="store.js"></script>
+<script src="panel.js"></script>
+<script>
+(function(){
+ var fixture=module.exports;
+ function words(t){return (t.match(/\S+/g)||[]).length;}
+ function diff(a,b){var ma={},mb={};(a.match(/\S+/g)||[]).forEach(function(w){ma[w]=(ma[w]||0)+1;});(b.match(/\S+/g)||[]).forEach(function(w){mb[w]=(mb[w]||0)+1;});var add=0,rem=0;Object.keys(mb).forEach(function(w){add+=Math.max(0,mb[w]-(ma[w]||0));});Object.keys(ma).forEach(function(w){rem+=Math.max(0,ma[w]-(mb[w]||0));});return{added:add,removed:rem};}
+ var store;
+ if(window.RunritStore&&typeof window.RunritStore.createStore==="function"){ store=window.RunritStore.createStore(fixture); /* real W1 store */ }
+ else{
+  /* STUB STORE (clearly a stub): seeded from fixture stone metadata (ids, carvers, times); word deltas computed from consecutive fixture contents, as CONTRACT.md says the fixture store does. Used only when store.js is not loadable. */
+  var asc=fixture.stones.slice().sort(function(x,y){return x.seq-y.seq;}); var enriched=asc.map(function(s,i){var d=i===0?{added:words(s.content),removed:0}:diff(asc[i-1].content,s.content); return Object.assign({},s,{file_id:fixture.file.id,words_added:d.added,words_removed:d.removed,restored_from:null,content_hash:"fixture"});});
+  var newest=enriched.slice().reverse();
+  store={listStones:function(){return Promise.resolve({file_id:fixture.file.id,living_stone_id:fixture.living_stone_id,stones:newest});}};
+ }
+ function toast(m){var t=document.getElementById("toast");t.textContent=m;t.style.opacity=1;console.log(m);document.getElementById("log").textContent+=m+"\n";setTimeout(function(){t.style.opacity=0;},2400);}
+ var panel=RunritPanel.createPanel(document.getElementById("panel-root"),store,fixture.file.id,{fileName:fixture.file.name,role:"steward",now:new Date("2026-12-18T12:04:00"),onRestore:function(s){toast("Restore: "+s.id);},onName:function(s){toast("Name: "+s.id);},onCompare:function(a,b){toast("Compare: "+a+" vs "+b);}});
+ document.getElementById("open").addEventListener("click",function(){panel.open();});
+})();
+</script></body></html>

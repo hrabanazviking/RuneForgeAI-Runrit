@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rúnrit — Raw Bench</title>
 <link rel="stylesheet" href="bench.css">
+<link rel="stylesheet" href="../fairview/fair.css">
 </head>
 <body>
 <header class="docbar">
@@ -83,8 +84,8 @@
 </nav>
 <div class="toolbar">
   <div class="toggle" role="radiogroup" aria-label="View: Raw or Fair">
-    <button id="btn-raw" role="radio" aria-checked="true" tabindex="0"><span class="rune">ᚱ</span> Raw</button>
-    <button id="btn-fair" role="radio" aria-checked="false" tabindex="-1"><span class="rune">ᚠ</span> Fair</button>
+    <button id="btn-raw" role="radio" aria-checked="true" tabindex="0" data-mode="raw"><span class="rune">ᚱ</span> Raw</button>
+    <button id="btn-fair" role="radio" aria-checked="false" tabindex="-1" data-mode="fair"><span class="rune">ᚠ</span> Fair</button>
   </div>
   <span class="toolsep"></span>
   <span id="tools-raw">
@@ -127,6 +128,7 @@
       </div>
       <div class="caret-note"><span id="caret-note">Ln 1, Col 1</span></div>
     </section>
+    <section id="view-fair" class="fair hidden" aria-label="Fair mode — the formatted view"></section>
     <p class="status-line" id="status-line" role="status" aria-live="polite"></p>
   </div>
 </main>
@@ -159,7 +161,7 @@
 <dialog id="about-dialog" aria-label="About the hall">
   <h2>About the hall</h2>
   <p>The Raw Bench is the coder-grade Markdown editor. Raw is the default and the opening state, always.</p>
-  <p>Fair view arrives with WS-5, Stones with WS-8, and Share with WS-7; those panels are seams in this frame, not faked features. The simulated carving timing in this frame is the WS-2 seam stand-in until the real engine lands.</p>
+  <p>The Fair view is WS-5 wired in (fairview.js); Stones arrive with WS-8 and Share with WS-7 as seams in this frame, not faked features. With a file id in the page URL the bench carves through the real file endpoints (httpsource.js); the simulated carving timing remains only in the demo / no-id case.</p>
   <button data-close-dialog="about-dialog">Close</button>
 </dialog>
 <script type="module" src="frame.js"></script>

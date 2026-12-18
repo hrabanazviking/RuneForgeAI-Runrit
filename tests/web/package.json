@@ -1,0 +1,5 @@
+{
+  "name": "runrit-web-tests",
+  "private": true,
+  "type": "module"
+}

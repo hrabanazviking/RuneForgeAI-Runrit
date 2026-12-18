@@ -1,0 +1,41 @@
+/* WS-8 W6 — Two carvers banner (DESIGN.md §8.3, §4.1, §11). Gold warmth
+   with words, never colour alone. */
+.runrit-twocarvers-banner {
+  --gold: #b98a2f;
+  box-sizing: border-box;
+  background: #f7ecd2;
+  background: linear-gradient(180deg, #f9f0d8, #f3e5c3);
+  border: 2px solid var(--gold, #b98a2f);
+  border-left: 8px solid var(--gold, #b98a2f);
+  color: #17141f;
+  padding: 16px 20px;
+  margin: 0 0 16px 0;
+  border-radius: 8px;
+  animation: runrit-twocarvers-rise 160ms ease-out;
+}
+@keyframes runrit-twocarvers-rise {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.runrit-twocarvers-text { margin: 0 0 12px 0; font-size: 16px; line-height: 1.5; }
+.runrit-twocarvers-doors { display: flex; flex-wrap: wrap; gap: 12px; }
+.runrit-twocarvers-door {
+  min-height: 44px; min-width: 44px; padding: 10px 18px;
+  font-size: 15px; cursor: pointer; border-radius: 999px;
+  border: 1px solid #b98a2f; background: #fbf9f4; color: #17141f;
+}
+.runrit-twocarvers-door:hover, .runrit-twocarvers-door:focus-visible { outline: 2px solid #5b2ea6; outline-offset: 2px; }
+.runrit-twocarvers-take-panel { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.runrit-twocarvers-take-panel[hidden] { display: none; }
+.runrit-twocarvers-keep-label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; cursor: pointer; }
+.runrit-twocarvers-keep-checkbox { width: 22px; height: 22px; }
+.runrit-twocarvers-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Tablet fold (§11): doors stack, nothing removed. */
+@media (max-width: 1199px) {
+  .runrit-twocarvers-doors { flex-direction: column; align-items: stretch; }
+  .runrit-twocarvers-door { width: 100%; min-height: 44px; }
+  .runrit-twocarvers-take-panel { flex-direction: column; align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .runrit-twocarvers-banner { animation: none; transition: none; }
+}
