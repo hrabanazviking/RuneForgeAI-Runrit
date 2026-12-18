@@ -94,3 +94,45 @@ test('bench.css carries the design tokens and live-element rules, no external re
   for (const sel of ['.caret','.sel','.findbar','.outline','.dropdown','wrap-on']) assert.ok(css.includes(sel), sel);
   assert.ok(!/https?:\/\//.test(css));
 });
+
+
+test('menu contract: each menu equals DESIGN \u00a75.3 verbatim, in order (SUP-001)', () => {
+  const expected = {
+    file: ['New', 'Open\u2026', 'Take a copy (.md)', 'Take a copy (.html)', 'Make a copy', 'Rename', 'Move to shelf', 'Move to Trash', 'Stones\u2026'],
+    edit: ['Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Find', 'Replace', 'Go to line'],
+    view: ['Raw', 'Formatted', 'Line numbers', 'Wrap long lines', 'Outline', 'Dark page'],
+    insert: ['Link', 'Picture from the Store', 'Table', 'Code fence', 'Rune-stone break'],
+    format: ['Heading 1', 'Heading 2', 'Heading 3', 'Bold', 'Italic', 'Code', 'Quote', 'List'],
+    tools: ['Spell-check the fair view', 'Word count', 'Keyboard map'],
+    help: ['Keyboard map', 'About the hall'],
+  };
+  const labels = (name) => {
+    const m = html.match(new RegExp('data-dropdown="' + name + '">([\\s\\S]*?)</div>'));
+    assert.ok(m, 'dropdown ' + name + ' missing');
+    return [...m[1].matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)]
+      .map((b) => b[1].replace(/<span class="sc">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '').trim());
+  };
+  for (const [menu, items] of Object.entries(expected)) assert.deepEqual(labels(menu), items, menu);
+  const btn = (action) => html.match(new RegExp('data-action="' + action + '">([\\s\\S]*?)</button>'))[1];
+  for (const [action, sc] of [['undo','Ctrl+Z'],['redo','Ctrl+Shift+Z'],['find','Ctrl+F'],['replace','Ctrl+H'],['goto','Ctrl+G'],['mode-raw','Ctrl+E'],['mode-fair','Ctrl+E'],['outline','Ctrl+Shift+O']]) {
+    assert.ok(btn(action).includes('<span class="sc">' + sc + '</span>'), action + ' shortcut ' + sc);
+  }
+  const allLabels = Object.keys(expected).flatMap((menu) => labels(menu));
+  for (const gone of ['Carve now', 'Select all', 'Add next occurrence', 'Toggle comment', 'Toggle auto-close', 'Redo (alt)', 'Toggle soft wrap', 'Toggle line numbers', 'About the Raw Bench', 'Heading', 'List item']) {
+    assert.ok(!allLabels.includes(gone), gone);
+  }
+  for (const goneAction of ['carve-now', 'select-all', 'add-next', 'toggle-comment', 'toggle-autoclose', 'redo-alt']) {
+    assert.ok(!html.includes('data-action="' + goneAction + '"'), goneAction);
+  }
+});
+
+test('menu wiring: WS-4 items are real in frame.js, other owners are seamed by name', () => {
+  for (const a of ['take-copy-md','word-count','dark-page','cut','copy','paste','insert-link','insert-table','rune-stone','format-heading-1','format-quote','format-list']) {
+    assert.ok(frame.includes("'" + a + "'"), a);
+  }
+  for (const owner of ['WS-3, the Hall', 'WS-5', 'WS-6', 'WS-8']) assert.ok(frame.includes(owner), owner);
+  assert.ok(frame.includes('navigator.clipboard'));
+  assert.ok(frame.includes('createObjectURL'));
+  assert.ok(frame.includes('wordcount-dialog') && html.includes('id="wordcount-dialog"'));
+  assert.ok(frame.includes('dark-page') && css.includes('.stage.dark-page'));
+});
