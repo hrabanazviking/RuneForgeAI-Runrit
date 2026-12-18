@@ -59,6 +59,13 @@ class FoundingTests(StoreTestCase):
         self.assertEqual(meta.get("founder"), "volmarr")
         self.assertTrue(meta.get("founded_at"))
 
+    def test_founding_records_hall_version_zero(self):
+        self.store.founding("volmarr", "founding-password")
+        with sqlite3.connect(self.db_path) as conn:
+            row = conn.execute("SELECT value FROM hall_meta WHERE key = 'hall_version'").fetchone()
+        self.assertIsNotNone(row)
+        self.assertEqual(row[0], "0")
+
     def test_second_founding_raises(self):
         self.store.founding("volmarr", "founding-password")
         with self.assertRaises(FoundingError):

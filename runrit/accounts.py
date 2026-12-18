@@ -220,6 +220,7 @@ class AccountStore:
         with self._connect() as conn:
             conn.execute("INSERT OR REPLACE INTO hall_meta(key, value) VALUES ('founded_at', ?)", (_now_iso(),))
             conn.execute("INSERT OR REPLACE INTO hall_meta(key, value) VALUES ('founder', ?)", (account.hall_name,))
+            conn.execute("INSERT OR REPLACE INTO hall_meta(key, value) VALUES ('hall_version', ?)", ('0',))
         return account
 
     def create_person(self, hall_name, password, *, is_warden=False, must_change=False, display_name=None) -> Account:
