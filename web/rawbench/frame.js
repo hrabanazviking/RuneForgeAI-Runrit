@@ -19,6 +19,7 @@ import { BenchEditor } from './editor.js';
 import { DomView } from './domview.js';
 import { attachInstruments } from './instruments.js';
 import { CarveWord, FixtureSource } from './carveword.js';
+import { counts as outlineCounts } from './outline.js';
 
 const SAMPLE_TEXT = [
   '# The Lighthouse Log',
@@ -66,7 +67,7 @@ export function formatBreadcrumb(t) { return t ? `\u00a7 ${t}` : ''; }
 export function formatCaretNote(t) { return `${t} \u00b7 the carving is continuous \u2014 Ctrl+S carves now, and is never needed`; }
 function nowTime() { return new Date().toLocaleTimeString('en-GB', { hour12: false }); }
 
-const panelHandlers = { stones: null, share: null };
+const panelHandlers = { stones: null, share: null, hall: null, picture: null, fair: null };
 export function registerPanelHandler(name, fn) {
   if (name in panelHandlers && typeof fn === 'function') panelHandlers[name] = fn;
 }
@@ -228,18 +229,95 @@ function boot() {
   document.addEventListener('keydown', (ev) => { if (frameKeys(ev)) ev.preventDefault(); });
 
   // --- Menus + toolbar actions ----------------------------------------------------
-  function surround(before, after) {
+  function primaryRange() {
     const sel = editor.selections[editor.selections.length - 1];
-    const text = model.text.slice(Math.min(sel.anchor, sel.focus), Math.max(sel.anchor, sel.focus));
-    editor.insertText(before + text + after);
+    return { lo: Math.min(sel.anchor, sel.focus), hi: Math.max(sel.anchor, sel.focus) };
   }
+  function selectedText() { const r = primaryRange(); return model.text.slice(r.lo, r.hi); }
+  function setCaret(off) {
+    editor.selections = [{ anchor: off, focus: off }];
+    if (typeof editor._afterCaretMove === 'function') editor._afterCaretMove(); else editor.render();
+  }
+  function surround(before, after) {
+    const r = primaryRange(); const text = model.text.slice(r.lo, r.hi);
+    editor.insertText(before + text + after);
+    if (r.lo === r.hi) setCaret(r.lo + before.length);
+  }
+  function lineTransform(fn) {
+    const { line } = model.offsetToLineCol(editor.caretOffset);
+    const start = model.lineStart(line), end = model.lineEnd(line);
+    editor.selections = [{ anchor: start, focus: end }];
+    editor.insertText(fn(model.lineText(line)));
+  }
+  const stripHeading = (t) => t.replace(/^\s*#{1,6}\s+/, '');
+  // Clipboard through the editor seam: navigator.clipboard first, a
+  // temporary textarea + execCommand only as fallback (never relied on).
+  async function writeClipboard(text) {
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true; } } catch { /* fall through */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = typeof document.execCommand === 'function' && document.execCommand('copy');
+      ta.remove(); editor.focus(); return !!ok;
+    } catch { return false; }
+  }
+  async function doCopy(cut) {
+    const text = selectedText();
+    if (!text) { status(cut ? 'Nothing is selected to cut.' : 'Nothing is selected to copy.'); return; }
+    if (await writeClipboard(text)) { if (cut) editor.insertText(''); status(cut ? 'Cut to the clipboard.' : 'Copied to the clipboard.'); }
+    else status('The browser withheld clipboard writing \u2014 the text was left untouched.');
+  }
+  async function doPaste() {
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') throw new Error('no readText');
+      const text = await navigator.clipboard.readText();
+      if (text) { editor.insertText(text); status('Pasted from the clipboard.'); } else status('The clipboard is empty.');
+    } catch { status('Paste was withheld by the browser \u2014 the browser did not grant clipboard reading.'); }
+  }
+  function takeCopyMd() {
+    const name = ($('docname').value || 'document').trim() || 'document';
+    const file = name.toLowerCase().endsWith('.md') ? name : `${name}.md`;
+    const url = URL.createObjectURL(new Blob([model.text], { type: 'text/markdown' }));
+    const a = document.createElement('a'); a.href = url; a.download = file;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status(`Took a copy (.md) of \u201c${file}\u201d.`);
+  }
+  function wordCount() {
+    const c = outlineCounts(model.text);
+    $('wordcount-body').textContent = `${fmtNum(c.words)} words \u00b7 ${fmtNum(c.lines)} lines \u00b7 ${fmtNum(c.proseWords)} prose-only words`;
+    $('wordcount-dialog').showModal();
+  }
+  function openStones() {
+    if (panelHandlers.stones) panelHandlers.stones(editor);
+    else status('Stones arrive with WS-8 \u2014 no Stones panel is registered with this frame yet.');
+  }
+  function seam(handlerName, label, owner) {
+    const fn = panelHandlers[handlerName];
+    if (fn) fn(editor, label);
+    else status(`${label} arrives with ${owner} \u2014 no panel for it is registered with this frame yet.`);
+  }
+  const hallSeam = (label) => seam('hall', label, 'WS-3, the Hall');
+  const fairSeam = (label) => seam('fair', label, 'WS-5');
   const actions = {
     'carve-now': () => carveNow(),
+    'new': () => hallSeam('New'),
+    'open': () => hallSeam('Open\u2026'),
+    'take-copy-md': () => takeCopyMd(),
+    'take-copy-html': () => fairSeam('Take a copy (.html)'),
+    'make-copy': () => hallSeam('Make a copy'),
     'rename': () => { $('docname').focus(); $('docname').select(); },
-    'back': () => status('Back to the Hall is the shell seam (WS-1) — this frame is the bench page itself.'),
+    'move-shelf': () => hallSeam('Move to shelf'),
+    'move-trash': () => hallSeam('Move to Trash'),
+    'stones': () => openStones(),
+    'back': () => status('Back to the Hall is the shell seam (WS-1) \u2014 this frame is the bench page itself.'),
     'undo': () => editor.handleKey({ key: 'z', ctrlKey: true }),
     'redo': () => editor.handleKey({ key: 'Z', ctrlKey: true, shiftKey: true }),
     'redo-alt': () => editor.handleKey({ key: 'y', ctrlKey: true }),
+    'cut': () => doCopy(true),
+    'copy': () => doCopy(false),
+    'paste': () => doPaste(),
     'select-all': () => editor.handleKey({ key: 'a', ctrlKey: true }),
     'find': () => openFind(false), 'replace': () => openFind(true), 'goto': () => openGoTo(),
     'add-next': () => instruments.addNextOccurrence(),
@@ -249,12 +327,24 @@ function boot() {
     'outline': () => toggleOutline(),
     'wrap': () => { instruments.wrap = !instruments.wrap; view.setWrap(instruments.wrap); $('status-wrap').textContent = `wrap: ${instruments.wrap ? 'on' : 'off'}`; },
     'line-numbers': () => $('view-raw').classList.toggle('no-lines'),
+    'dark-page': () => { const on = $('stage').classList.toggle('dark-page'); status(`Dark page ${on ? 'on' : 'off'} \u2014 the page ground around the bench is ${on ? 'darkened' : 'the design ground'}.`); },
+    'insert-link': () => { const t = selectedText(); editor.insertText(`[${t || 'text'}](url)`); },
+    'picture-store': () => seam('picture', 'Picture from the Store', 'WS-6'),
+    'insert-table': () => editor.insertText('\n\n| Column 1 | Column 2 |\n| --- | --- |\n|  |  |\n'),
     'insert-heading': () => editor.insertText('## '),
     'insert-list': () => editor.insertText('- '),
-    'insert-code': () => editor.insertText('```\n\n```'),
+    'insert-code': () => { const t = selectedText(); if (t) surround('```\n', '\n```'); else { const r = primaryRange(); editor.insertText('```\n\n```'); setCaret(r.lo + 4); } },
+    'rune-stone': () => editor.insertText('\n\n---\n\n'),
+    'format-heading-1': () => lineTransform((t) => `# ${stripHeading(t)}`),
+    'format-heading-2': () => lineTransform((t) => `## ${stripHeading(t)}`),
+    'format-heading-3': () => lineTransform((t) => `### ${stripHeading(t)}`),
     'format-bold': () => surround('**', '**'),
     'format-italic': () => surround('*', '*'),
     'format-code': () => surround('`', '`'),
+    'format-quote': () => lineTransform((t) => `> ${t}`),
+    'format-list': () => lineTransform((t) => `- ${t}`),
+    'spellcheck-fair': () => fairSeam('Spell-check the fair view'),
+    'word-count': () => wordCount(),
     'keyboard-map': () => $('keyboard-dialog').showModal(),
     'about': () => $('about-dialog').showModal(),
   };
@@ -270,10 +360,7 @@ function boot() {
   document.addEventListener('click', (ev) => { if (!ev.target.closest('.menu')) closeMenus(); });
 
   // --- Docbar seams: Stones / Share / rename --------------------------------------
-  $('btn-stones').addEventListener('click', () => {
-    if (panelHandlers.stones) panelHandlers.stones(editor);
-    else status('Stones arrive with WS-8 — no Stones panel is registered with this frame yet.');
-  });
+  $('btn-stones').addEventListener('click', () => openStones());
   $('btn-share').addEventListener('click', () => {
     if (panelHandlers.share) panelHandlers.share(editor);
     else status('Share arrives with WS-7 — no Share panel is registered with this frame yet.');
@@ -285,7 +372,7 @@ function boot() {
     if (ev.key === 'Escape') { $('docname').value = committedName; $('docname').blur(); editor.focus(); }
   });
 
-  window.__runritFrame = { editor, view, instruments, setMode, registerPanelHandler, get mode() { return mode; } };
+  window.__runritFrame = { editor, view, instruments, setMode, registerPanelHandler, openStones, actions, get mode() { return mode; } };
   syncToggle();
   status('');
   return window.__runritFrame;
