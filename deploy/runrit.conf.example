@@ -52,16 +52,19 @@ port = 8430
 #   the service starts (RequiresMountsFor, see deploy/runrit.service).
 data_root = /mnt/yggdrasil/runrit-store
 
-# store_dir — the Store directory itself, under data_root.
+# files_dir -- where the live Files live, at real paths on one-level
+#   shelves, per docs/store-layout.md section 1.1.
 #   Set by: derived from data_root by default; set explicitly on the
 #   machine only if a different layout is wanted there.
-store_dir = /mnt/yggdrasil/runrit-store/store
+files_dir = /mnt/yggdrasil/runrit-store/files
 
-# sessions_dir — live session state, under data_root.
-#   Set by: derived from data_root by default. Sessions are short-lived
-#   working state, kept apart from the Store so they can be cleared
-#   without touching documents or stones.
-sessions_dir = /mnt/yggdrasil/runrit-store/sessions
+# meta_dir -- the Store's metadata home (.runrit): the file-id registry,
+#   the stones, trash metadata, and the reserved accounts/ and grants/
+#   homes, per docs/store-layout.md section 1.1. Human-web session state
+#   is WS-1 territory and lives under its reserved home, not beside the
+#   documents.
+#   Set by: derived from data_root by default.
+meta_dir = /mnt/yggdrasil/runrit-store/.runrit
 
 # --- Where throwaway working files live -----------------------------------
 #
