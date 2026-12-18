@@ -118,6 +118,40 @@ function markedHtml(block, kinds) {
     .replace(/^(<[a-z][a-z0-9]*[^>]*>)/, "$1" + words + " ");
 }
 
+// Adapt W4's real diff API (diffLines -> pairBlocks over ops, yielding
+// blocks of line texts) to the per-line pair entries normPair consumes.
+// Added at integration by the WS-8 coordinator: compare-fair's first draft
+// called pairBlocks(linesA, linesB), a shape W4 never shipped, so every
+// fair compare silently degraded to unmarked. This adapter is the seam;
+// it is proven live against the real diff in the WS-8 integration check.
+function pairsFromDiff(diff, aText, bText) {
+  if (typeof diff.diffLines !== "function" || typeof diff.pairBlocks !== "function") return null;
+  var blocks = diff.pairBlocks(diff.diffLines(aText, bText));
+  if (!Array.isArray(blocks)) return null;
+  var pairs = [];
+  var aNo = 0, bNo = 0;
+  blocks.forEach(function (blk) {
+    if (!blk || typeof blk !== "object") return;
+    if (blk.type === "same") {
+      (blk.lines || []).forEach(function () { aNo++; bNo++; pairs.push({ aLine: aNo, bLine: bNo, type: "same" }); });
+    } else if (blk.type === "changed") {
+      var rem = blk.removed || [], add = blk.added || [];
+      var n = Math.max(rem.length, add.length);
+      for (var i = 0; i < n; i++) {
+        var aL = null, bL = null;
+        if (i < rem.length) { aNo++; aL = aNo; }
+        if (i < add.length) { bNo++; bL = bNo; }
+        pairs.push({ aLine: aL, bLine: bL, type: (aL !== null && bL !== null) ? "changed" : (aL !== null ? "removed" : "added") });
+      }
+    } else if (blk.type === "added") {
+      (blk.lines || []).forEach(function () { bNo++; pairs.push({ aLine: null, bLine: bNo, type: "added" }); });
+    } else if (blk.type === "removed") {
+      (blk.lines || []).forEach(function () { aNo++; pairs.push({ aLine: aNo, bLine: null, type: "removed" }); });
+    }
+  });
+  return pairs;
+}
+
 function renderCompareFair(container, aText, bText, aLabel, bLabel) {
   var aBlocks = blocksOf(aText);
   var bBlocks = blocksOf(bText);
@@ -125,7 +159,7 @@ function renderCompareFair(container, aText, bText, aLabel, bLabel) {
   var diff = diffApi();
   if (diff) {
     try {
-      var pairs = diff.pairBlocks(linesOf(aText), linesOf(bText));
+      var pairs = pairsFromDiff(diff, aText, bText);
       if (Array.isArray(pairs)) {
         var aMarked = new Map(), bMarked = new Map();
         var recognised = true;
