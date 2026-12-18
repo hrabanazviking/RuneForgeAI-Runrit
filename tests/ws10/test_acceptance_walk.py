@@ -51,11 +51,11 @@ class AcceptanceWalk(unittest.TestCase):
             return store.get_person(name) if name else None
 
         app = make_app(self.svc, resolver)
-        self.server = make_server("127.0.0.1", 0, app, handler_class=QuietHandler)
+        self.server = make_server("localhost", 0, app, handler_class=QuietHandler)
         self.port = self.server.server_address[1]
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
-        self.base = f"http://127.0.0.1:{self.port}"
+        self.base = f"http://localhost:{self.port}"
         self.tmpdir = tempfile.mkdtemp(prefix="runrit-walk-")
         self.old_cwd = os.getcwd()
         os.chdir(self.tmpdir)  # the no-config-file clause: run from an empty dir
