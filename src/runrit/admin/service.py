@@ -338,6 +338,12 @@ class WardenService:
         self._require_warden(actor)
         return {"people": self.store.list_people(), "seats": self.store.list_seats()}
 
+    def seat_runes(self, actor, seat_name) -> list[PassRune]:
+        self._require_warden(actor)
+        if self.store.get_seat(seat_name) is None:
+            raise NotFound(f"no agent seat named {seat_name}")
+        return self.store.list_runes(seat_name)
+
     def seat_ledger(self, actor, seat_name) -> list[DeedEntry]:
         self._require_warden(actor)
         merged: list[DeedEntry] = []

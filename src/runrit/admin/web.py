@@ -303,6 +303,9 @@ def accounts_page(service, actor, notice=None, error=None):
     people = register.get("people", [])
     seats = register.get("seats", [])
     runes = register.get("runes", []) or []
+    if not runes and hasattr(service, "seat_runes"):
+        for s in seats:
+            runes += service.seat_runes(actor, s.seat_name)
     people_rows = "".join(_person_row(p) for p in people)
     seat_rows = "".join(_seat_row(s) for s in seats)
     sections = "".join(_seat_section(service, actor, s, runes) for s in seats)
