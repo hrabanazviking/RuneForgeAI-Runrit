@@ -243,3 +243,82 @@ test('invalid arguments throw', () => {
   assert.throws(()=>m.offsetToLineCol(9999), RangeError);
   assert.throws(()=>m.lineColToOffset(0,9999), RangeError);
 });
+
+// ---- transact (WS-4 instruments slice) -----------------------------------
+test('transact: many edits become ONE undo unit; redo reapplies in order', () => {
+  const m = new TextModel('aa bb cc');
+  m.transact(() => {
+    m.applyEdit({ start: 6, end: 8, insert: 'CC' });
+    m.applyEdit({ start: 3, end: 5, insert: 'BB' });
+    m.applyEdit({ start: 0, end: 2, insert: 'AA' });
+  });
+  assert.equal(m.text, 'AA BB CC');
+  assertIndexMatches(m);
+  assert.equal(m.undo(), true);
+  assert.equal(m.text, 'aa bb cc');
+  assert.equal(m.undo(), false);
+  assert.equal(m.redo(), true);
+  assert.equal(m.text, 'AA BB CC');
+  assert.equal(m.redo(), false);
+});
+
+test('transact: edits outside a transaction stay separate units', () => {
+  const m = new TextModel('xy');
+  m.applyEdit({ start: 2, end: 2, insert: '1' });
+  m.transact(() => {
+    m.applyEdit({ start: 3, end: 3, insert: '2' });
+    m.applyEdit({ start: 4, end: 4, insert: '3' });
+  });
+  assert.equal(m.text, 'xy123');
+  assert.equal(m.undo(), true);
+  assert.equal(m.text, 'xy1');
+  assert.equal(m.undo(), true);
+  assert.equal(m.text, 'xy');
+  assert.equal(m.undo(), false);
+});
+
+test('transact: nested transact joins the outer unit', () => {
+  const m = new TextModel('base');
+  m.transact(() => {
+    m.applyEdit({ start: 4, end: 4, insert: '-a' });
+    m.transact(() => {
+      m.applyEdit({ start: 6, end: 6, insert: '-b' });
+      m.transact(() => m.applyEdit({ start: 8, end: 8, insert: '-c' }));
+    });
+  });
+  assert.equal(m.text, 'base-a-b-c');
+  assert.equal(m.undo(), true);
+  assert.equal(m.text, 'base');
+  assert.equal(m.undo(), false);
+  assert.equal(m.redo(), true);
+  assert.equal(m.text, 'base-a-b-c');
+});
+
+test('transact: exception inside fn still closes the unit with what applied', () => {
+  const m = new TextModel('keep');
+  assert.throws(() => m.transact(() => {
+    m.applyEdit({ start: 4, end: 4, insert: '!' });
+    m.applyEdit({ start: 5, end: 5, insert: '?' });
+    throw new Error('boom');
+  }), /boom/);
+  assert.equal(m.text, 'keep!?');
+  assert.equal(m.undo(), true);
+  assert.equal(m.text, 'keep');
+  assert.equal(m.undo(), false);
+});
+
+test('transact: empty transaction records no undo unit; return value passes through', () => {
+  const m = new TextModel('same');
+  assert.equal(m.transact(() => 42), 42);
+  assert.equal(m.undo(), false);
+  assert.equal(m.text, 'same');
+});
+
+test('transact: a transaction clears the redo stack like any edit', () => {
+  const m = new TextModel('abc');
+  m.applyEdit({ start: 0, end: 1, insert: 'x' });
+  m.undo();
+  m.transact(() => m.applyEdit({ start: 0, end: 1, insert: 'y' }));
+  assert.equal(m.redo(), false);
+  assert.equal(m.text, 'ybc');
+});

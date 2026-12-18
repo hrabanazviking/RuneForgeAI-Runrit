@@ -163,3 +163,17 @@ test('Ctrl+A selects all; shift+arrow extends selection', () => {
   editor.handleKey({ key: 'ArrowRight', shiftKey: true });
   assert.deepEqual(editor.selections, [{ anchor: 1, focus: 2 }]);
 });
+
+test('multi-selection type is ONE undo unit: single Ctrl+Z restores byte-exact prior text', () => {
+  const original = 'aa bb cc dd';
+  const { editor } = make(original);
+  const h0 = hash(editor.model.text);
+  editor.selections = [{ anchor: 0, focus: 2 }, { anchor: 3, focus: 5 }, { anchor: 6, focus: 8 }];
+  editor.insertText('X');
+  assert.equal(editor.model.text, 'X X X dd');
+  editor.handleKey({ key: 'z', ctrlKey: true });
+  assert.equal(editor.model.text, original);
+  assert.equal(hash(editor.model.text), h0);
+  editor.handleKey({ key: 'Z', ctrlKey: true, shiftKey: true });
+  assert.equal(editor.model.text, 'X X X dd');
+});

@@ -13,6 +13,8 @@ export class TextModel {
     // If text ends with \n, last start == text.length => trailing empty line.
     this._undoStack = [];
     this._redoStack = [];
+    this._txnDepth = 0;
+    this._txnOps = null;
   }
   get text() { return this._text; }
   get lineCount() { return this._lineStarts.length; }
@@ -74,21 +76,49 @@ export class TextModel {
     if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || end > this._text.length) throw new RangeError(`applyEdit: invalid range [${start},${end}) for length ${this._text.length}`);
     if (typeof insert !== 'string') throw new TypeError('applyEdit: insert must be a string');
     const removed = this._splice(start, end, insert);
-    this._undoStack.push({ start, removed, inserted: insert });
+    const op = { start, removed, inserted: insert };
+    if (this._txnDepth > 0) this._txnOps.push(op);
+    else this._undoStack.push({ ops: [op] });
     this._redoStack.length = 0;
   }
+  // transact(fn): every applyEdit inside fn is recorded as ONE undo unit.
+  // Nested transact calls join the outer unit. An exception inside fn
+  // still closes the unit with what was applied (the exception then
+  // propagates). Undo of a unit reverses its ops in reverse order;
+  // redo reapplies them in order. Returns fn's return value.
+  transact(fn) {
+    if (typeof fn !== 'function') throw new TypeError('transact: fn must be a function');
+    if (this._txnDepth > 0) return fn();
+    this._txnDepth = 1;
+    this._txnOps = [];
+    try {
+      return fn();
+    } finally {
+      const ops = this._txnOps;
+      this._txnOps = null;
+      this._txnDepth = 0;
+      if (ops.length > 0) this._undoStack.push({ ops });
+    }
+  }
   undo() {
-    const op = this._undoStack.pop();
-    if (!op) return false;
-    this._splice(op.start, op.start + op.inserted.length, op.removed);
-    this._redoStack.push(op);
+    const unit = this._undoStack.pop();
+    if (!unit) return false;
+    const ops = unit.ops || [unit];
+    for (let i = ops.length - 1; i >= 0; i--) {
+      const op = ops[i];
+      this._splice(op.start, op.start + op.inserted.length, op.removed);
+    }
+    this._redoStack.push(unit);
     return true;
   }
   redo() {
-    const op = this._redoStack.pop();
-    if (!op) return false;
-    this._splice(op.start, op.start + op.removed.length, op.inserted);
-    this._undoStack.push(op);
+    const unit = this._redoStack.pop();
+    if (!unit) return false;
+    const ops = unit.ops || [unit];
+    for (const op of ops) {
+      this._splice(op.start, op.start + op.removed.length, op.inserted);
+    }
+    this._undoStack.push(unit);
     return true;
   }
 }

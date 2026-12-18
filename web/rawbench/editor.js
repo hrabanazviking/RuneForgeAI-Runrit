@@ -200,11 +200,18 @@ export class BenchEditor {
     const sels = this.selections.map((s) => ({ lo: Math.min(s.anchor, s.focus), hi: Math.max(s.anchor, s.focus) }));
     const order = sels.map((s, i) => i).sort((a, b) => sels[b].lo - sels[a].lo);
     let firstEditLine = Infinity;
-    for (const idx of order) {
-      const { lo, hi } = sels[idx];
-      firstEditLine = Math.min(firstEditLine, this.model.offsetToLineCol(lo).line);
-      this.model.applyEdit({ start: lo, end: hi, insert: str });
-    }
+    // One multi-selection insert is ONE user action: the model's transact
+    // groups every per-selection edit into a single undo unit, so one
+    // Ctrl+Z restores the byte-exact prior text (WS-4 instruments slice).
+    const applyAll = () => {
+      for (const idx of order) {
+        const { lo, hi } = sels[idx];
+        firstEditLine = Math.min(firstEditLine, this.model.offsetToLineCol(lo).line);
+        this.model.applyEdit({ start: lo, end: hi, insert: str });
+      }
+    };
+    if (typeof this.model.transact === 'function') this.model.transact(applyAll);
+    else applyAll();
     // New carets, ascending, with cumulative delta from earlier edits.
     let delta = 0;
     const ascending = sels.map((s, i) => i).sort((a, b) => sels[a].lo - sels[b].lo);
