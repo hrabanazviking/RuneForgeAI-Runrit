@@ -20,8 +20,9 @@ What this proves (FEATURE-MAP WS-1 acceptance, DESIGN.md sections 5.1,
   person the warden creates is sent to ``/first-entry`` on first login
   to choose their own password, after which ``/account`` is reachable.
 * The lockout is real: with a threshold of 3, three wrong tries lock the
-  door ("locked until"), and even the CORRECT password is refused
-  while the lock stands.
+  door, and the locked door says for how long in human words
+  ("locked for about ... more minutes"), and even the CORRECT password
+  is refused while the lock stands.
 
 How to run (from the repo root)::
 
@@ -315,9 +316,25 @@ class TestLockout(ServerCase):
             "/login", {"hall_name": FOUNDER, "password": FOUNDER_PW}
         )
         self.assertNotEqual(303, status, "correct password must be refused while locked")
+        locked_bodies = (bodies[-1], body.lower())
         self.assertTrue(
-            "locked until" in bodies[-1] or "locked until" in body.lower(),
-            "the locked door must say until when it is locked",
+            any("locked for about" in b for b in locked_bodies),
+            "the locked door must say 'locked for about' (DESIGN §5.1)",
+        )
+        self.assertTrue(
+            any(
+                "more minutes" in b or "about a minute" in b
+                for b in locked_bodies
+            ),
+            "the locked door must give the lock duration in human words",
+        )
+        self.assertNotIn(
+            "+00:00", body, "the locked door must not show a raw ISO timestamp"
+        )
+        self.assertNotIn(
+            "+00:00",
+            bodies[-1],
+            "the locked door must not show a raw ISO timestamp",
         )
         self.assertIn("locked", body.lower())
         status2, headers2, _sc2, _b2 = client.get("/account")
