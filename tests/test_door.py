@@ -52,4 +52,17 @@ class DoorTests(unittest.TestCase):
         s,h,t=self.req("POST","/login",{"hall_name":"volmarr","password":"temp-pw-123"}); self.assertEqual(s,303); self.assertEqual(h.get("Location"),"/first-entry")
         s,h,t=self.req("POST","/first-entry",{"password":"new-pw-456","password2":"mismatch"}); self.assertEqual(s,200); self.assertIn("do not match",t)
         s,h,t=self.req("POST","/first-entry",{"password":"new-pw-456","password2":"new-pw-456"}); self.assertEqual(s,303); self.assertEqual(h.get("Location"),"/account")
+    def test_locked_door_speaks_human_duration(self):
+        self.server.shutdown(); self.server.server_close()
+        cfg=Config(host="localhost", port=0, data_root=Path(self.tmp.name), lockout_threshold=2, lockout_minutes=15)
+        self.cfg=cfg; self.server=build_server(cfg); self.port=self.server.server_address[1]
+        self.thread=threading.Thread(target=self.server.serve_forever, daemon=True); self.thread.start(); self.cookie=None
+        s,h,t=self.req("POST","/login",{"hall_name":"volmarr","password":"a-secret-pw","password2":"a-secret-pw"}); self.assertEqual(s,303)
+        s,h,t=self.req("GET","/logout"); self.assertEqual(s,303); self.cookie=None
+        s,h,t=self.req("POST","/login",{"hall_name":"volmarr","password":"wrong-pw"}); self.assertEqual(s,200)
+        s,h,t=self.req("POST","/login",{"hall_name":"volmarr","password":"wrong-pw"}); self.assertEqual(s,200)
+        s,h,t=self.req("POST","/login",{"hall_name":"volmarr","password":"wrong-pw"}); self.assertEqual(s,200)
+        self.assertIn("locked for about",t)
+        self.assertTrue("more minutes" in t or "about a minute" in t)
+        self.assertNotIn("+00:00",t)
 if __name__=="__main__": unittest.main()

@@ -1,5 +1,29 @@
+import math
+from datetime import datetime, timezone
+
 from runrit.pages import login_page, first_entry_page
 from runrit.web import Response, html, redirect
+
+
+def _locked_message(locked_until):
+    try:
+        raw = str(locked_until).strip() if locked_until else ""
+        if not raw:
+            raise ValueError("missing locked_until")
+        until_dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if until_dt.tzinfo is None:
+            until_dt = until_dt.replace(tzinfo=timezone.utc)
+        until_dt = until_dt.astimezone(timezone.utc)
+    except Exception:
+        return "Too many failed tries — this door is locked for a little while. Wait for the lock to lift, then try again."
+    seconds = (until_dt - datetime.now(timezone.utc)).total_seconds()
+    until_hhmm = until_dt.strftime("%H:%M")
+    if seconds < 120:
+        phrase = "about a minute"
+    else:
+        minutes = math.ceil(seconds / 60)
+        phrase = f"about {minutes} more minutes"
+    return f"Too many failed tries — this door is locked for {phrase} (until {until_hhmm}). Wait for the lock to lift, then try again."
 
 
 def _cookie_header(ctx, token, remember):
@@ -52,7 +76,7 @@ def post_login(ctx):
     elif status == "wrong_password":
         msg = "That password does not match this hall-name — check the letters and try again."
     elif status == "locked":
-        msg = f"Too many failed tries — this door is locked until {getattr(result, 'locked_until', '')}. Wait for the lock to lift, then try again."
+        msg = _locked_message(getattr(result, 'locked_until', ''))
     elif status == "closed":
         msg = "That seat is closed — ask a warden of the hall."
     else:
