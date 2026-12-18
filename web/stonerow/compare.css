@@ -1,0 +1,100 @@
+/* WS-8 W4 — the compare cloth (DESIGN.md §8.4, §4.1).
+   Side-by-side raw stones under their labels. Colour never carries
+   meaning alone: removed lines also wear a − mark and an sr-only
+   "removed", added lines a "+" and sr-only "added" (see diff.js). */
+
+.runrit-compare .compare-raw {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+.runrit-compare .compare-col {
+  border: 1px solid #8a7f6a;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #f7f2e7;
+}
+
+.runrit-compare .compare-label {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #2e2a20;
+  background: #e7ddc6; /* stone label band */
+  border-bottom: 1px solid #8a7f6a;
+  overflow-wrap: anywhere;
+}
+
+.runrit-compare .compare-body {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  overflow-x: auto;
+}
+
+.runrit-compare .compare-line {
+  display: flex;
+  gap: 0.5ch;
+  padding: 0.08rem 0.6rem;
+  min-height: 1.45em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #26221a;
+}
+
+.runrit-compare .compare-mark {
+  flex: 0 0 1ch;
+  font-weight: 700;
+  text-align: center;
+  user-select: none;
+}
+
+.runrit-compare .line-content { flex: 1 1 auto; }
+
+/* Blood tint for what was taken away; moss tint for what grew. */
+.runrit-compare .line-removed,
+.runrit-compare .line-changed-del {
+  background: rgba(158, 42, 43, 0.16); /* blood */
+}
+.runrit-compare .line-removed .compare-mark,
+.runrit-compare .line-changed-del .compare-mark { color: #8f1d1e; }
+
+.runrit-compare .line-added,
+.runrit-compare .line-changed-add {
+  background: rgba(84, 122, 44, 0.20); /* moss */
+}
+.runrit-compare .line-added .compare-mark,
+.runrit-compare .line-changed-add .compare-mark { color: #3d5c1e; }
+
+.runrit-compare .line-empty { background: rgba(0, 0, 0, 0.045); }
+
+/* Word-level lighting inside changed lines (§8.4). */
+.runrit-compare .word-del {
+  background: rgba(158, 42, 43, 0.32);
+  text-decoration: line-through;
+  border-radius: 2px;
+}
+.runrit-compare .word-add {
+  background: rgba(122, 168, 62, 0.42);
+  border-radius: 2px;
+}
+
+/* Screen-reader-only text: the words that pair with the colour (§4.1). */
+.runrit-compare .sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Narrow ground: the two stones stack, nothing is removed (§11 spirit). */
+@media (max-width: 720px) {
+  .runrit-compare .compare-raw { grid-template-columns: 1fr; }
+}

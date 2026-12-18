@@ -1,0 +1,24 @@
+/* WS-8 Stone Row panel — DESIGN §4.1 tokens, §8.4 panel, §11 fold */
+:root{--ink:#17141f;--ink-soft:#4a4358;--ground:#ece7db;--page:#fbf9f4;--violet:#5b2ea6;--violet-deep:#3d1d73;--silver:#c9c4d4;--silver-dark:#8b8499;--gold:#b98a2f;--blood:#a31621;--moss:#3e6b34;--night:#100d18}
+.sr-scrim{position:fixed;inset:0;background:rgba(16,13,24,.48);opacity:0;pointer-events:none;transition:opacity 160ms ease;z-index:60}
+.sr-scrim.sr-open{opacity:1;pointer-events:auto}
+.sr-panel{position:fixed;top:0;right:0;width:360px;max-width:100vw;height:100%;background:var(--page);color:var(--ink);border-left:1px solid var(--silver);box-shadow:-12px 0 32px rgba(16,13,24,.25);transform:translateX(105%);transition:transform 180ms ease;z-index:61;display:flex;flex-direction:column;font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif}
+.sr-panel.sr-open{transform:translateX(0)}
+.sr-head{display:flex;align-items:flex-start;gap:.5rem;padding:1rem;border-bottom:1px solid var(--silver)}
+.sr-head h2{margin:0;font-size:1.25rem}.sr-file{color:var(--ink-soft);font-size:.9rem;word-break:break-all}
+.sr-close{margin-left:auto;background:var(--page);border:1px solid var(--silver-dark);border-radius:8px;padding:.35rem .6rem;cursor:pointer;color:var(--ink)}
+.sr-body{overflow-y:auto;padding:.75rem;flex:1}.sr-card{border:1px solid var(--silver);border-radius:8px;padding:.75rem;margin-bottom:.75rem;background:#fff}
+.sr-card.sr-named{border-left:4px solid var(--gold)}
+.sr-name-gold{color:var(--gold);font-weight:700}
+.sr-kind{color:var(--ink-soft);font-size:.85rem}.sr-time{color:var(--ink-soft)}
+.sr-living{color:var(--moss);font-weight:700;font-size:.85rem}
+.sr-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem}
+.sr-btn{border:1px solid var(--violet);color:var(--violet-deep);background:var(--page);border-radius:8px;padding:.35rem .6rem;cursor:pointer}
+.sr-btn:disabled{opacity:.45;cursor:not-allowed}
+.sr-compare-bar{position:sticky;bottom:0;background:var(--page);border-top:1px solid var(--silver);padding:.75rem}
+.sr-skeleton{border:1px solid var(--silver);border-radius:8px;padding:1rem;color:var(--ink-soft)}
+.sr-empty{color:var(--ink-soft);padding:1rem;text-align:center}
+@media (max-width:1199px){.sr-panel{width:100%;border-left:none}}
+@media (prefers-reduced-motion:reduce){.sr-panel,.sr-scrim{transition:none}}
+.sr-head h2{font-family:Cinzel,Georgia,'Times New Roman',serif}
+.sr-card{background:var(--page)}
