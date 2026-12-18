@@ -59,6 +59,7 @@ _SOF = {0xC0,0xC1,0xC2,0xC3,0xC5,0xC6,0xC7,0xC9,0xCA,0xCB,0xCD,0xCE,0xCF}
 def _jpeg(data):
     _need(data, 4, 'JPEG')
     pos = 2
+    dims = None
     while pos < len(data):
         if data[pos] != 0xFF:
             raise ProbeError(f'JPEG: expected marker at offset {pos}')
@@ -75,10 +76,14 @@ def _jpeg(data):
             _need(data, pos+7, 'JPEG SOF')
             h, w = struct.unpack('>HH', data[pos+3:pos+7])
             if w == 0 or h == 0: raise ProbeError('JPEG: zero dimension in SOF')
-            return MediaInfo('image', 'jpeg', w, h, None, False)
+            dims = (w, h)  # dimensions alone are not a picture: the scan must exist
         if marker == 0xDA:
-            raise ProbeError('JPEG: reached scan data (SOS) with no SOF marker')
+            if dims is None:
+                raise ProbeError('JPEG: reached scan data (SOS) with no SOF marker')
+            return MediaInfo('image', 'jpeg', dims[0], dims[1], None, False)
         pos += seglen
+    if dims is not None:
+        raise ProbeError('JPEG: header present but no scan data (truncated)')
     raise ProbeError('JPEG: no SOF marker found (truncated or corrupt)')
 
 # ---------- GIF ----------
