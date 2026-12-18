@@ -6,6 +6,11 @@
 <title>Rúnrit — Raw Bench</title>
 <link rel="stylesheet" href="bench.css">
 <link rel="stylesheet" href="../fairview/fair.css">
+<link rel="stylesheet" href="../stonerow/stonerow.css">
+<link rel="stylesheet" href="../stonerow/restore.css">
+<link rel="stylesheet" href="../stonerow/compare.css">
+<link rel="stylesheet" href="../stonerow/naming.css">
+<link rel="stylesheet" href="../stonerow/twocarvers.css">
 </head>
 <body>
 <header class="docbar">
@@ -164,6 +169,17 @@
   <p>The Fair view is WS-5 wired in (fairview.js); Stones arrive with WS-8 and Share with WS-7 as seams in this frame, not faked features. With a file id in the page URL the bench carves through the real file endpoints (httpsource.js); the simulated carving timing remains only in the demo / no-id case.</p>
   <button data-close-dialog="about-dialog">Close</button>
 </dialog>
+<script src="../stonerow/diff.js"></script>
+<script src="../stonerow/fairmd.js"></script>
+<script src="../stonerow/compare-fair.js"></script>
+<script src="../stonerow/httpstore.js"></script>
+<script src="../stonerow/panel.js"></script>
+<script src="../stonerow/restore.js"></script>
+<script src="../stonerow/naming.js"></script>
+<script src="../stonerow/twocarvers.js"></script>
+<div id="panel-root"></div>
+<pre id="stones-compare" hidden></pre>
 <script type="module" src="frame.js"></script>
+<script type="module" src="stones-panel.js"></script>
 </body>
 </html>

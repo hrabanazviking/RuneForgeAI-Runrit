@@ -39,9 +39,12 @@ def _iso(epoch: float) -> str:
 class RealStore:
     """WS-9 store.Store protocol backed by WS-2's real Store."""
 
-    def __init__(self, data_root, clock=None):
+    def __init__(self, data_root, clock=None, file_store=None):
         self.data_root = os.path.abspath(str(data_root))
-        self._store = RealFileStore(self.data_root)
+        # Shared-instance seam, same reason as the Hall's: WS-2's Store
+        # caches its registry in memory; the unified server passes its
+        # own Store so the agent web sees the living registry.
+        self._store = file_store if file_store is not None else RealFileStore(self.data_root)
         self._stones = StoneStore(self._store, fold_window=0.0)
         self._grants_path = os.path.join(self._store.meta_dir, "agentweb-grants.json")
         self._owners_path = os.path.join(self._store.meta_dir, "agentweb-owners.json")

@@ -89,9 +89,14 @@ class RealStore:
     """The HallStore protocol over WS-2's Store + WS-1's accounts."""
 
     def __init__(self, data_root: Union[str, os.PathLike],
-                 account_store: Optional[Ws1AccountStore] = None) -> None:
+                 account_store: Optional[Ws1AccountStore] = None,
+                 store: Optional[Store] = None) -> None:
         self._data_root = Path(data_root)
-        self._store = Store(str(self._data_root))
+        # A shared Store instance matters: WS-2's Store caches its
+        # registry in memory, so two instances over one root diverge
+        # (final-integration finding). The unified server passes its
+        # own Store in; standalone use constructs one as before.
+        self._store = store if store is not None else Store(str(self._data_root))
         if account_store is None:
             account_store = Ws1AccountStore(self._data_root / "accounts.db")
         self._accounts = account_store

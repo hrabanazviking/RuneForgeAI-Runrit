@@ -187,8 +187,16 @@ class RealStore:
 
     # -- pass-runes (WS-9 RuneRegistry as persistence container) ----------
     def put_rune(self, rune):
+        # The agent door's RuneRegistry.verify returns the record's
+        # seat_id and the server looks the seat up BY ID in the
+        # SeatRegistry (seat-0001 style), while the warden service
+        # speaks in seat NAMES. Resolve name -> registry id here, at
+        # the seam, or a keeper-cut rune authenticates and then fails
+        # the seat lookup as rune_unknown (final-integration finding).
+        seat = self._find_seat(rune.seat_name)
+        seat_ref = seat.seat_id if seat is not None else rune.seat_name
         self.runes._runes[rune.rune_id] = {
-            "rune_id": rune.rune_id, "seat_id": rune.seat_name,
+            "rune_id": rune.rune_id, "seat_id": seat_ref,
             "prefix": rune.prefix, "issued_by": "", "born": _iso(rune.created_at),
             "expires_at": None, "last_used": _iso(rune.last_used_at),
             "last_used_at": _iso(rune.last_used_at),

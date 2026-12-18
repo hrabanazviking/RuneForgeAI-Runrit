@@ -83,6 +83,24 @@ def _hash_secret(secret: str, salt: bytes, n: int, r: int, p: int) -> bytes:
     )
 
 
+def _verify_admin_hash(secret, stored):
+    """Verify a secret against a warden-service pbkdf2 hash record.
+
+    Format (runrit/admin/service.hash_secret):
+    "pbkdf2-sha256$<iterations>$<salt hex>$<dk hex>".
+    """
+    try:
+        algo, iterations_s, salt_hex, dk_hex = stored.split("$")
+        if algo != "pbkdf2-sha256":
+            return False
+        dk = hashlib.pbkdf2_hmac(
+            "sha256", secret.encode(), bytes.fromhex(salt_hex),
+            int(iterations_s))
+        return hmac.compare_digest(dk.hex(), dk_hex)
+    except (ValueError, TypeError):
+        return False
+
+
 class RuneRegistry:
     """Registry of pass-runes, one record per rune_id.
 
@@ -170,6 +188,16 @@ class RuneRegistry:
             raise errors.rune_unknown()
         match = None
         for rec in self._runes.values():
+            if "admin_secret_hash" in rec:
+                # A rune cut on the human web by the warden service
+                # (WS-10) carries its pbkdf2 hash in the same registry
+                # record (admin/real_store.put_rune). The agent door
+                # verifies it here, so a keeper-cut rune opens the
+                # agent door exactly as DESIGN 9.3/10.1 intend.
+                if _verify_admin_hash(secret, rec["admin_secret_hash"]):
+                    match = rec
+                    break
+                continue
             salt = bytes.fromhex(rec["salt"])
             digest = _hash_secret(
                 secret,

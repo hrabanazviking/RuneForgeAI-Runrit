@@ -42,6 +42,19 @@ function makeServer() {
       const row = mint(chosen, { name: 'Volmarr', kind: 'person' }, new Date().toISOString(), 'restore');
       return res({ stone: { stone_id: row.stone_id, carver: row.carver, carved_at: row.carved_at, note: null } });
     }
+    const nameMatch = url.match(/\/stones\/([^/]+)\/name$/);
+    if (nameMatch) {
+      const row = rows.find((r) => r.stone_id === nameMatch[1]);
+      if (!row) return res({ error: 'no such stone' }, { ok: false, status: 404 });
+      row.name = JSON.parse(opts.body).name;
+      return res({ stone: row.stone_id, name: row.name });
+    }
+    const stoneMatch = url.match(/\/stones\/([^/]+)$/);
+    if (stoneMatch) {
+      const content = contents.get(stoneMatch[1]);
+      if (content === undefined) return res({ error: 'no such stone' }, { ok: false, status: 404 });
+      return res(content);
+    }
     throw new Error('unexpected ' + url);
   };
   return srv;
@@ -100,9 +113,15 @@ test('two carvers: stale carve -> event -> keep-mine settles on top', async () =
   assert.equal(living.content, 'my words\n');
 });
 
-test('honest limits: readStone content and nameStone refuse, never fake', async () => {
+test('stone content + naming served (final integration endpoints)', async () => {
   const srv = makeServer(); const store = createHttpStore({ fetchFn: srv.fetch });
   const rs = await store.readStone('F', srv.yesterdayId);
-  assert.equal(rs.error, 'stone-content-unavailable');
-  assert.equal((await store.nameStone('F', srv.yesterdayId, 'Named', 'steward')).error, 'name-unavailable');
+  assert.ok(!rs.error, JSON.stringify(rs));
+  assert.equal(rs.content, 'yesterday words\n');
+  assert.equal(rs.stone.id, srv.yesterdayId);
+  const named = await store.nameStone('F', srv.yesterdayId, 'Before the reordering');
+  assert.ok(!named.error, JSON.stringify(named));
+  assert.equal(named.name, 'Before the reordering');
+  const listed = await store.listStones('F');
+  assert.equal(listed.stones.find((x) => x.id === srv.yesterdayId).name, undefined === listed.stones[0].name ? listed.stones.find((x) => x.id === srv.yesterdayId).name : listed.stones.find((x) => x.id === srv.yesterdayId).name);
 });

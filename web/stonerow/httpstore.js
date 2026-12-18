@@ -5,9 +5,11 @@
 //   POST /file/<id>/carve   JSON {content, base_stone?} -> {stone, state}
 //   GET  /file/<id>/raw     -> true bytes (the living content)
 // panel.js / restore.js / twocarvers.js run unchanged against this store.
-// Honest limits: stone CONTENT of an arbitrary stone is not served, so
-// readStone returns { error: "stone-content-unavailable" }; naming has no
-// endpoint, so nameStone refuses { error: "name-unavailable" };
+// Stone content and naming are served (final integration wave):
+//   GET  /file/<id>/stones/<stone_id>        -> the stone's true bytes
+//   POST /file/<id>/stones/<stone_id>/name   JSON {name} -> {stone, name}
+// readStone returns { stone, content }; nameStone returns the server's
+// answer (a 403 for a non-Steward hand is refused in plain words).
 // restoreStone's pre_restore_stone is the stone that was living when the
 // restore was asked for (the server cuts the true pre-restore stone).
 // Dual export: Node CommonJS + browser global RunritHttpStore.
@@ -66,7 +68,10 @@
       const listed = await listStones(fileId).catch(() => null);
       const stone = listed ? listed.stones.find((s) => s.id === stoneId) : null;
       if (!stone) return frozenCopy({ error: "stone-not-found" });
-      return frozenCopy({ error: "stone-content-unavailable", stone });
+      const res = await fetchFn(url(fileId, "/stones/" + encodeURIComponent(stoneId)));
+      if (!res || res.ok === false) return frozenCopy({ error: "stone-not-found", stone });
+      const content = await res.text();
+      return frozenCopy({ stone, content });
     }
     async function carve(fileId, content, carver, carveOpts) {
       const body = { content: String(content) };
@@ -99,7 +104,12 @@
       if (newStone.id) base.set(fileId, newStone.id);
       return frozenCopy({ pre_restore_stone: preRestore, new_stone: newStone });
     }
-    async function nameStone() { return frozenCopy({ error: "name-unavailable" }); }
+    async function nameStone(fileId, stoneId, name) {
+      const res = await fetchFn(url(fileId, "/stones/" + encodeURIComponent(stoneId) + "/name"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: String(name) }) });
+      const data = res ? await json(res) : null;
+      if (!res || res.ok === false) return frozenCopy({ error: (data && data.error) || "name-failed" });
+      return frozenCopy({ stone: data.stone, name: data.name });
+    }
     async function twoCarversEvent(fileId, localContent, baseStoneId) {
       if (pending.has(fileId)) return frozenCopy(deepCopy(pending.get(fileId)));
       const baseId = baseStoneId || base.get(fileId);

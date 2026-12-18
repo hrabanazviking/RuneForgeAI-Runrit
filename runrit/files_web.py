@@ -119,12 +119,19 @@ def get_stones(ctx):
         _get_record(ctx)
     except FileNotInStore:
         return _json(404, {"error": "no such file"})
-    stones = ctx.stones.list_stones(ctx.path_params["id"])
+    # WS-2 lists oldest-first; the endpoint contract (and the Stone
+    # Row) speaks newest-first, as the JS stores were built against.
+    stones = list(reversed(ctx.stones.list_stones(ctx.path_params["id"])))
     return _json(200, [{"id": s.stone_id,
+                        "stone_id": s.stone_id,
                         "carver": s.carver.as_dict(),
                         "time": s.cut_at,
+                        "carved_at": s.cut_at,
                         "note": s.note,
-                        "name": s.name} for s in stones])
+                        "name": s.name,
+                        "words_added": s.words_added,
+                        "words_removed": s.words_removed,
+                        "content_hash": s.sha256} for s in stones])
 
 
 def post_restore(ctx):
@@ -149,6 +156,55 @@ def post_restore(ctx):
     return _json(200, {"stone": stone.stone_id, "state": "settled"})
 
 
+def get_stone_content(ctx):
+    """GET /file/<id>/stones/<stone_id> — one stone's true bytes.
+
+    The Stone Row's compare and the agent web both need a named
+    stone's content, not only the living file's (WS-8 wiring wave).
+    """
+    if (r := _require_account(ctx)) is not None:
+        return r
+    try:
+        _get_record(ctx)
+        data = ctx.stones.read(ctx.path_params["id"],
+                               ctx.path_params["sid"])
+    except FileNotInStore:
+        return _json(404, {"error": "no such file"})
+    except StoneNotFound:
+        return _json(404, {"error": "no such stone"})
+    return Response(200, data, {"Content-Type": "text/plain; charset=utf-8"})
+
+
+def post_stone_name(ctx):
+    """POST /file/<id>/stones/<stone_id>/name {name} — name a stone.
+
+    Naming is a Steward's door (DESIGN 8.4): the file's owner, or a
+    hall-warden, may name. Anyone else is refused in plain words.
+    """
+    if (r := _require_account(ctx)) is not None:
+        return r
+    try:
+        record = _get_record(ctx)
+    except FileNotInStore:
+        return _json(404, {"error": "no such file"})
+    owner = getattr(record, "owner", "")
+    if owner and owner != ctx.account.hall_name and not getattr(ctx.account, "is_warden", False):
+        return _json(403, {"error": "only the file's owner or a warden may name its stones"})
+    try:
+        payload = json.loads(ctx.body.decode("utf-8") or "{}")
+    except (ValueError, UnicodeDecodeError):
+        return _json(400, {"error": "name body must be JSON"})
+    name = payload.get("name")
+    if not isinstance(name, str) or not name.strip():
+        return _json(400, {"error": "name body needs a non-empty 'name'"})
+    try:
+        stone = ctx.stones.name_stone(ctx.path_params["id"],
+                                       ctx.path_params["sid"], name.strip())
+    except StoneNotFound:
+        return _json(404, {"error": "no such stone"})
+    return _json(200, {"stone": stone.stone_id, "name": stone.name})
+
+
 def get_static(ctx):
     """GET /web/<path> — static assets from the repo's web/ tree."""
     if (r := _require_account(ctx)) is not None:
@@ -170,6 +226,8 @@ def routes():
         ("GET", "/file/{id}/raw", get_raw),
         ("POST", "/file/{id}/carve", post_carve),
         ("GET", "/file/{id}/stones", get_stones),
+        ("GET", "/file/{id}/stones/{sid}", get_stone_content),
+        ("POST", "/file/{id}/stones/{sid}/name", post_stone_name),
         ("POST", "/file/{id}/restore", post_restore),
         ("GET", "/web/{path:path}", get_static),
     ]
