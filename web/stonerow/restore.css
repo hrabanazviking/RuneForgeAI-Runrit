@@ -1,0 +1,13 @@
+/* WS-8 W3 \u2014 Restore dialog. Tokens from DESIGN \u00a74.1; no new palette. */
+.runrit-restore-overlay{position:fixed;inset:0;background:rgba(16,13,24,.55);display:flex;align-items:center;justify-content:center;z-index:60}
+.runrit-restore-dialog{background:var(--page,#fbf9f4);color:var(--ink,#17141f);border:1px solid var(--silver,#c9c4d4);border-radius:8px;max-width:480px;width:calc(100% - 32px);padding:20px;box-shadow:0 8px 32px rgba(16,13,24,.35)}
+.runrit-restore-dialog:focus{outline:2px solid var(--violet,#5b2ea6);outline-offset:2px}
+.runrit-restore-dialog h2{color:var(--violet-deep,#3d1d73);margin:0 0 12px}
+.runrit-restore-error{color:var(--blood,#a31621)}
+.runrit-restore-doors{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.runrit-restore-door{border:1px solid var(--silver-dark,#8b8499);background:var(--page,#fbf9f4);color:var(--ink,#17141f);border-radius:999px;padding:8px 16px;cursor:pointer;min-height:44px}
+.runrit-restore-door--violet{background:var(--violet,#5b2ea6);border-color:var(--violet,#5b2ea6);color:var(--page,#fbf9f4)}
+.runrit-restore-door--violet:hover{background:var(--violet-deep,#3d1d73)}
+.runrit-restore-door[disabled]{opacity:.6;cursor:wait}
+.runrit-restore-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion: reduce){.runrit-restore-overlay,.runrit-restore-dialog{transition:none}}

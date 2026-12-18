@@ -1,0 +1,32 @@
+<!-- Runrit media viewer template (DESIGN 5.4). Host substitutes {{placeholders}}. -->
+<section class="runrit-viewer zoom-fit" data-runrit-viewer>
+  <header class="runrit-viewer__bar">
+    <span class="runrit-viewer__name">{{name}}</span>
+    <span class="runrit-viewer__kind">{{kind}}</span>
+    <span class="runrit-viewer__dimensions">{{dimensions}}</span>
+    <span class="runrit-viewer__size">{{size}}</span>
+  </header>
+  <div class="runrit-viewer__stage">
+    <!-- kind=image: <img class="runrit-viewer__media" src="{{src}}" alt="{{alt}}"> -->
+    <!-- kind=video: <video class="runrit-viewer__media" src="{{src}}" controls></video> -->
+    <!-- kind=audio: <audio class="runrit-viewer__media" src="{{src}}" controls></audio> -->
+    <img class="runrit-viewer__media" src="{{src}}" alt="{{alt}}">
+  </div>
+  <nav class="runrit-viewer__nav" aria-label="Media navigation">
+    <button type="button" data-walk="prev" aria-label="Previous media">&larr; Previous</button>
+    <span class="runrit-viewer__position">{{position}}</span>
+    <button type="button" data-walk="next" aria-label="Next media">Next &rarr;</button>
+  </nav>
+  <div class="runrit-viewer__zoom" role="group" aria-label="Zoom">
+    <button type="button" data-zoom="fit">Fit</button>
+    <button type="button" data-zoom="actual">Actual size</button>
+    <button type="button" data-zoom="fill">Fill</button>
+  </div>
+  <div class="runrit-viewer__actions">
+    <button type="button" data-action="copy">Take a copy</button>
+    <button type="button" data-action="share">Share&hellip;</button>
+    <button type="button" data-action="stones">Stones&hellip;</button>
+    <a class="runrit-viewer__open" href="{{src}}" target="_blank" rel="noopener"><button type="button">Open in a new tab</button></a>
+  </div>
+  <p class="runrit-viewer__alt" data-alt-text>{{alt}}</p>
+</section>

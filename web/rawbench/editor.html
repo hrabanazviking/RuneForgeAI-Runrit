@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rúnrit — Raw Bench</title>
+<link rel="stylesheet" href="bench.css">
+<link rel="stylesheet" href="../fairview/fair.css">
+<link rel="stylesheet" href="../stonerow/stonerow.css">
+<link rel="stylesheet" href="../stonerow/restore.css">
+<link rel="stylesheet" href="../stonerow/compare.css">
+<link rel="stylesheet" href="../stonerow/naming.css">
+<link rel="stylesheet" href="../stonerow/twocarvers.css">
+</head>
+<body>
+<header class="docbar">
+  <button class="back" id="btn-back" aria-label="Back to the Hall">&larr;</button>
+  <svg class="sigil" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#c9c4d4" stroke-width="2"/><path d="M11 23V9l10 14V9" fill="none" stroke="#efeaf6" stroke-width="2"/></svg>
+  <input class="docname" id="docname" value="Lighthouse Log" aria-label="Document name">
+  <span class="kindmark" id="kindmark">Steward</span>
+  <div class="carve" role="status" aria-live="polite"><span class="dot" id="carvedot"></span><span id="carveword">Carved</span></div>
+  <button class="docbtn" id="btn-stones">⛏ Stones</button>
+  <button class="docbtn share" id="btn-share">Share</button>
+  <div class="avatar" aria-hidden="true"></div>
+</header>
+<nav class="menubar" aria-label="Menus">
+  <div class="menu"><button class="menu-btn" data-menu="file" aria-haspopup="true">File</button>
+    <div class="dropdown hidden" data-dropdown="file">
+      <button data-action="new">New</button>
+      <button data-action="open">Open…</button>
+      <button data-action="take-copy-md">Take a copy (.md)</button>
+      <button data-action="take-copy-html">Take a copy (.html)</button>
+      <button data-action="make-copy">Make a copy</button>
+      <button data-action="rename">Rename</button>
+      <button data-action="move-shelf">Move to shelf</button>
+      <button data-action="move-trash">Move to Trash</button>
+      <button data-action="stones">Stones…</button>
+    </div></div>
+  <div class="menu"><button class="menu-btn" data-menu="edit" aria-haspopup="true">Edit</button>
+    <div class="dropdown hidden" data-dropdown="edit">
+      <button data-action="undo">Undo <span class="sc">Ctrl+Z</span></button>
+      <button data-action="redo">Redo <span class="sc">Ctrl+Shift+Z</span></button>
+      <button data-action="cut">Cut</button>
+      <button data-action="copy">Copy</button>
+      <button data-action="paste">Paste</button>
+      <button data-action="find">Find <span class="sc">Ctrl+F</span></button>
+      <button data-action="replace">Replace <span class="sc">Ctrl+H</span></button>
+      <button data-action="goto">Go to line <span class="sc">Ctrl+G</span></button>
+    </div></div>
+  <div class="menu"><button class="menu-btn" data-menu="view" aria-haspopup="true">View</button>
+    <div class="dropdown hidden" data-dropdown="view">
+      <button data-action="mode-raw">Raw <span class="sc">Ctrl+E</span></button>
+      <button data-action="mode-fair">Formatted <span class="sc">Ctrl+E</span></button>
+      <button data-action="line-numbers">Line numbers</button>
+      <button data-action="wrap">Wrap long lines</button>
+      <button data-action="outline">Outline <span class="sc">Ctrl+Shift+O</span></button>
+      <button data-action="dark-page">Dark page</button>
+    </div></div>
+  <div class="menu"><button class="menu-btn" data-menu="insert" aria-haspopup="true">Insert</button>
+    <div class="dropdown hidden" data-dropdown="insert">
+      <button data-action="insert-link">Link</button>
+      <button data-action="picture-store">Picture from the Store</button>
+      <button data-action="insert-table">Table</button>
+      <button data-action="insert-code">Code fence</button>
+      <button data-action="rune-stone">Rune-stone break</button>
+    </div></div>
+  <div class="menu"><button class="menu-btn" data-menu="format" aria-haspopup="true">Format</button>
+    <div class="dropdown hidden" data-dropdown="format">
+      <button data-action="format-heading-1">Heading 1</button>
+      <button data-action="format-heading-2">Heading 2</button>
+      <button data-action="format-heading-3">Heading 3</button>
+      <button data-action="format-bold">Bold</button>
+      <button data-action="format-italic">Italic</button>
+      <button data-action="format-code">Code</button>
+      <button data-action="format-quote">Quote</button>
+      <button data-action="format-list">List</button>
+    </div></div>
+  <div class="menu"><button class="menu-btn" data-menu="tools" aria-haspopup="true">Tools</button>
+    <div class="dropdown hidden" data-dropdown="tools">
+      <button data-action="spellcheck-fair">Spell-check the fair view</button>
+      <button data-action="word-count">Word count</button>
+      <button data-action="keyboard-map">Keyboard map</button>
+    </div></div>
+  <div class="menu"><button class="menu-btn" data-menu="help" aria-haspopup="true">Help</button>
+    <div class="dropdown hidden" data-dropdown="help">
+      <button data-action="keyboard-map">Keyboard map</button>
+      <button data-action="about">About the hall</button>
+    </div></div>
+</nav>
+<div class="toolbar">
+  <div class="toggle" role="radiogroup" aria-label="View: Raw or Fair">
+    <button id="btn-raw" role="radio" aria-checked="true" tabindex="0" data-mode="raw"><span class="rune">ᚱ</span> Raw</button>
+    <button id="btn-fair" role="radio" aria-checked="false" tabindex="-1" data-mode="fair"><span class="rune">ᚠ</span> Fair</button>
+  </div>
+  <span class="toolsep"></span>
+  <span id="tools-raw">
+    <button class="toolbtn" data-action="find">Find <span class="sc">Ctrl+F</span></button>
+    <button class="toolbtn" data-action="replace">Replace</button>
+    <button class="toolbtn" data-action="goto">Go to line</button>
+    <button class="toolbtn" data-action="outline">§ Outline</button>
+  </span>
+  <span id="tools-fair" class="hidden"><button class="toolbtn" data-action="mode-raw">ᚱ Carve in Raw</button></span>
+  <span class="counts" id="counts">0 words &middot; 0 lines</span>
+</div>
+<div class="findbar hidden" id="findbar" aria-label="Find and replace">
+  <label>Find <input id="find-query" type="text"></label>
+  <label>Replace <input id="replace-query" type="text"></label>
+  <label><input type="checkbox" id="find-regex"> Regex</label>
+  <label><input type="checkbox" id="find-case"> Case</label>
+  <label><input type="checkbox" id="find-word"> Whole word</label>
+  <span id="find-count" aria-live="polite">No matches</span>
+  <button data-find="prev">Prev</button><button data-find="next">Next</button>
+  <button data-find="replace">Replace</button><button data-find="replace-all">Replace all</button>
+  <button data-find="close">Close</button>
+  <span class="find-error" id="find-error" role="alert"></span>
+</div>
+<div class="gotobar hidden" id="gotobar"><label>Go to line <input id="goto-input" type="text" inputmode="numeric"></label><button id="goto-go">Go</button><span class="find-error" id="goto-error" role="alert"></span></div>
+<main class="stage" id="stage">
+  <div class="page-col">
+    <div class="fair-notice hidden" id="fair-notice"><span class="fairchip">Fair view — the source is untouched</span><p>Fair view arrives with WS-5. The bench stays in Raw; the source is untouched.</p></div>
+    <section id="view-raw" class="bench" aria-label="Raw mode — the Markdown source">
+      <div class="bench-head">
+        <span class="crumb" id="breadcrumb"></span>
+        <span id="status-spaces">spaces: 2</span><span id="status-wrap">wrap: off</span><span id="status-autoclose">auto-close: on</span><span>UTF-8</span><span>Markdown</span>
+        <span class="bench-head-right">the source is the document — raw changes nothing</span>
+      </div>
+      <div class="bench-body">
+        <aside class="outline hidden" id="outline-panel" aria-label="Outline"><h2>Outline</h2><ul id="outline-list"></ul></aside>
+        <div class="rawscroll" id="rawscroll">
+          <div class="rawgrid" id="rawgrid"><div class="gutter" id="gutter"></div><div class="lines" id="lines"></div></div>
+          <textarea id="bench-input" class="bench-input" aria-label="Raw bench input" spellcheck="false"></textarea>
+        </div>
+      </div>
+      <div class="caret-note"><span id="caret-note">Ln 1, Col 1</span></div>
+    </section>
+    <section id="view-fair" class="fair hidden" aria-label="Fair mode — the formatted view"></section>
+    <p class="status-line" id="status-line" role="status" aria-live="polite"></p>
+  </div>
+</main>
+<dialog id="wordcount-dialog" aria-label="Word count">
+  <h2>Word count</h2>
+  <p id="wordcount-body">0 words</p>
+  <button data-close-dialog="wordcount-dialog">Close</button>
+</dialog>
+<dialog id="keyboard-dialog" aria-label="Keyboard map">
+  <h2>Keyboard map</h2>
+  <table class="keys">
+    <tr><td>Ctrl+E</td><td>Toggle Raw / Fair</td></tr>
+    <tr><td>Ctrl+F</td><td>Find</td></tr>
+    <tr><td>Ctrl+H</td><td>Replace</td></tr>
+    <tr><td>Ctrl+G</td><td>Go to line</td></tr>
+    <tr><td>Ctrl+Shift+O</td><td>Outline</td></tr>
+    <tr><td>Ctrl+D</td><td>Add next occurrence</td></tr>
+    <tr><td>Ctrl+S</td><td>Carve now</td></tr>
+    <tr><td>Ctrl+Z</td><td>Undo</td></tr>
+    <tr><td>Ctrl+Shift+Z</td><td>Redo</td></tr>
+    <tr><td>Ctrl+Y</td><td>Redo</td></tr>
+    <tr><td>Ctrl+A</td><td>Select all</td></tr>
+    <tr><td>F2</td><td>Rename document</td></tr>
+    <tr><td>Arrow keys</td><td>Move caret (Shift extends)</td></tr>
+    <tr><td>Home / End</td><td>Start / end of line</td></tr>
+    <tr><td>PageUp / PageDown</td><td>Move by a page</td></tr>
+  </table>
+  <button data-close-dialog="keyboard-dialog">Close</button>
+</dialog>
+<dialog id="about-dialog" aria-label="About the hall">
+  <h2>About the hall</h2>
+  <p>The Raw Bench is the coder-grade Markdown editor. Raw is the default and the opening state, always.</p>
+  <p>The Fair view is WS-5 wired in (fairview.js); Stones arrive with WS-8 and Share with WS-7 as seams in this frame, not faked features. With a file id in the page URL the bench carves through the real file endpoints (httpsource.js); the simulated carving timing remains only in the demo / no-id case.</p>
+  <button data-close-dialog="about-dialog">Close</button>
+</dialog>
+<script src="../stonerow/diff.js"></script>
+<script src="../stonerow/fairmd.js"></script>
+<script src="../stonerow/compare-fair.js"></script>
+<script src="../stonerow/httpstore.js"></script>
+<script src="../stonerow/panel.js"></script>
+<script src="../stonerow/restore.js"></script>
+<script src="../stonerow/naming.js"></script>
+<script src="../stonerow/twocarvers.js"></script>
+<div id="panel-root"></div>
+<pre id="stones-compare" hidden></pre>
+<script type="module" src="frame.js"></script>
+<script type="module" src="stones-panel.js"></script>
+</body>
+</html>

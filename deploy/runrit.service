@@ -1,0 +1,42 @@
+# DRAFT — Rúnrit systemd unit SKELETON (WS-0 draft, seats at WS-11)
+#
+# This is a draft skeleton only. It has NOT been installed and must NOT
+# be installed, enabled, or started from this repository copy. Seating
+# this service is WS-11 work and needs the house's explicit word for
+# this specific service before anything is placed on the Pi.
+#
+# Shape notes:
+# - Native plain process only. No container tooling of any kind.
+# - The application, its real config, and its environment file all live
+#   on the Pi itself; this repo copy is only the shape.
+# - Real bind/port/data paths come from /etc/runrit/runrit.conf on the
+#   machine (see deploy/runrit.conf.example for the shape). No numeric
+#   network addresses appear in this unit, by house law.
+# - Memory fences below are sized for a Raspberry Pi seat: generous
+#   enough for editing and rendering work, tight enough that a runaway
+#   process cannot starve the rest of the Pi.
+
+[Unit]
+Description=Rúnrit — RuneForgeAI Markdown hall (DRAFT skeleton, WS-11 seat)
+After=network.target
+RequiresMountsFor=/mnt/yggdrasil
+
+[Service]
+Type=simple
+User=pi
+Group=pi
+WorkingDirectory=/home/pi/runrit
+ExecStart=/home/pi/runrit/venv/bin/python -m runrit --config /etc/runrit/runrit.conf
+EnvironmentFile=-/etc/runrit/runrit.env
+Restart=on-failure
+RestartSec=5s
+MemoryHigh=512M
+MemoryMax=768M
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=runrit
+
+[Install]
+WantedBy=multi-user.target
