@@ -1,0 +1,45 @@
+# Rúnrit — house user-data guard (Volmarr's order, 2026-12-18)
+# Nothing secret and nothing personal of ours is ever committed to this repo.
+
+# Secrets & credentials
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+*secret*
+*credential*
+*token*
+*.keystore
+auth.json
+.kista/
+
+# Personal data & private material
+/personal/
+/private-data/
+*.personal.*
+volmarr-data/
+family-records/
+
+# The app's live data never lives in the repo (it lives on the Pi's external drive)
+/data/
+*.db
+*.sqlite
+*.sqlite3
+stones/
+cache/
+
+# Local machine config (bind/port/data-root are per-machine, never committed)
+config.local.*
+runrit.local.toml
+*.local.json
+
+# Runtime & build residue
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+*.log
+.DS_Store
