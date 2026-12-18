@@ -8,6 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+_STUBBED = ("runrit.web", "runrit.pages", "runrit.accounts", "runrit.sessions", "runrit.account")
+_saved_modules = {name: sys.modules.get(name) for name in _STUBBED}
+
 # --- Stub runrit.web / runrit.pages / runrit.accounts / runrit.sessions ---
 # These stand in for W1/W2/W3 modules (absent in this worktree) so the
 # handlers can be exercised directly. Only installed if not already present.
@@ -45,6 +48,18 @@ sys.modules["runrit.accounts"] = accounts_mod
 sys.modules.setdefault("runrit.sessions", types.ModuleType("runrit.sessions"))
 
 from runrit import account as account_routes  # noqa: E402
+
+# Restore sys.modules: the stubs above exist only for this module's isolated
+# import; leaving them installed poisons sibling test modules in a shared
+# `python3 -m unittest discover` run (they would import the fakes instead of
+# the real modules). runrit.account keeps working because it captured the
+# stub objects by reference at import time, and these tests hold their own
+# reference via account_routes.
+for _name, _prev in _saved_modules.items():
+    if _prev is None:
+        sys.modules.pop(_name, None)
+    else:
+        sys.modules[_name] = _prev
 
 
 # --- In-memory fakes implementing the shared contract ---------------------
