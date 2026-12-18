@@ -122,7 +122,7 @@ class FakeSessions:
 
 def make_service(sessions=None, grants=None):
     accounts = [
-        Account(OWNER, "Volmarr", AccountKind.HUMAN),
+        Account(OWNER, "Hallvard", AccountKind.HUMAN),
         Account(KEEPER, "Keeper", AccountKind.HUMAN),
         Account(STEWARD, "Steward", AccountKind.HUMAN),
         Account(STEWARD2, "StewardTwo", AccountKind.AGENT),
