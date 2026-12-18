@@ -1,0 +1,11 @@
+# Mock reference — the editor page's DOM skeleton (from Védís's mock/editor.html)
+
+*Structural extract for the WS-4 frame slice: element order, class names, and the load-bearing details. The full mock lives in the goal package (DESIGN.md §5.3 quotes it); runrit.css beside this file carries the §4 tokens + editor rules.*
+
+- `header.docbar`: button.back (←, aria-label "Back to the Hall") · svg.sigil · input.docname (the document name, click-to-rename) · span.kindmark (holder's passage, e.g. "Steward") · `div.carve` (role=status, aria-live=polite: span.dot + span#carveword "Carved ᛫ 12:04:31") · button.docbtn "⛏ Stones" · button.docbtn.share "Share" · div.avatar
+- `nav.menubar` (aria-label "Menus"): File · Edit · View · Insert · Format · Tools · Help (DESIGN §5.3 lists every menu's items; shortcuts print right-aligned, Docs-fashion)
+- `div.toolbar`: `div.toggle` (role=radiogroup, aria-label "View: Raw or Fair": button#btn-raw role=radio aria-checked=true "ᚱ Raw", button#btn-fair role=radio aria-checked=false "ᚠ Fair") · span.toolsep · span#tools-raw (Find Ctrl+F · Replace · Go to line · § Outline) · span#tools-fair.hidden (§ Contents · ᚱ Carve in Raw) · span.counts#counts ("1,284 words · 312 lines · stone 214")
+- `main.stage > div.page-col`:
+  - `section#view-raw.bench` (aria-label "Raw mode — the Markdown source"): div.bench-head (span.crumb "§ Gate Translation › Preconditions" · "spaces: 2" · "wrap: off" · "UTF-8" · "Markdown" · right-aligned "the source is the document — raw changes nothing") · div.rawscroll > table.raw (tr > td.ln line number + td spans; tr.cur = current line wash) · div.caret-note ("Ln 8, Col 41 · the carving is continuous — Ctrl+S carves now, and is never needed")
+  - `section#view-fair.fair.hidden`: span.fairchip ("Fair view — the source is untouched · Carve in Raw (Ctrl+E)") + rendered blocks, each heading carrying span.src (ᚱ, title="Source line N") — WS-5's ground; the frame ships the toggle + seam only.
+- Mock toggle behaviour (JS): setMode flips .hidden on the two sections + tool spans, swaps aria-checked, and updates counts wording; Ctrl+E toggles from anywhere. §6.3 is the real spec: 150 ms crossfade, scroll/cursor kept by meaning via source-line anchoring (WS-5 completes the fair side).
