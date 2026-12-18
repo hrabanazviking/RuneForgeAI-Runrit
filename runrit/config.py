@@ -23,6 +23,7 @@ class Config:
     host: str
     port: int
     data_root: pathlib.Path
+    cache_dir: pathlib.Path | None = None
     session_days: int = 30
     cookie_secure: bool = False
     lockout_threshold: int = 10
@@ -30,6 +31,25 @@ class Config:
 
     def __post_init__(self):
         self.data_root = Path(self.data_root)
+        if self.cache_dir is None:
+            self.cache_dir = self.data_root / ".cache"
+        else:
+            self.cache_dir = Path(self.cache_dir)
+
+    @property
+    def files_dir(self) -> pathlib.Path:
+        """DERIVED, never configured separately: data_root/files.
+
+        Documented as derived in deploy/runrit.conf.example; the Store
+        keeps its own on-disk layout under data_root (see
+        docs/store-layout.md), this property names the derived home.
+        """
+        return self.data_root / "files"
+
+    @property
+    def meta_dir(self) -> pathlib.Path:
+        """DERIVED, never configured separately: data_root/.runrit."""
+        return self.data_root / ".runrit"
 
 
 _REQUIRED_KEYS = ("host", "port", "data_root")
@@ -73,6 +93,8 @@ def load_config(path=None) -> Config:
         host=str(raw["host"]),
         port=int(raw["port"]),
         data_root=pathlib.Path(str(raw["data_root"])).expanduser(),
+        cache_dir=(pathlib.Path(str(raw["cache_dir"])).expanduser()
+                   if raw.get("cache_dir") else None),
         session_days=int(raw.get("session_days", 30)),
         cookie_secure=bool(raw.get("cookie_secure", False)),
         lockout_threshold=int(raw.get("lockout_threshold", 10)),

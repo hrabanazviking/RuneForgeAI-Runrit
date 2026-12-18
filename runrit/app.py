@@ -7,9 +7,37 @@ from urllib.parse import parse_qs
 from runrit.web import RequestContext, Response
 
 
+def _compile(pattern):
+    """Compile a route pattern: '/file/{id}/raw' or '/web/{path:path}'."""
+    parts = [seg for seg in pattern.split("/") if seg != ""]
+    return parts
+
+
+def _match(parts, path):
+    segs = [seg for seg in path.split("/") if seg != ""]
+    params = {}
+    i = 0
+    for part in parts:
+        if part.startswith("{") and part.endswith(":path}"):
+            params[part[1:-6]] = "/".join(segs[i:])
+            return params
+        if i >= len(segs):
+            return None
+        if part.startswith("{") and part.endswith("}"):
+            params[part[1:-1]] = segs[i]
+        elif part != segs[i]:
+            return None
+        i += 1
+    if i != len(segs):
+        return None
+    return params
+
+
 def build_server(cfg, host=None, port=None):
     from runrit.accounts import AccountStore
     from runrit.sessions import SessionStore
+    from runrit.store import Store
+    from runrit.stones import StoneStore
     from runrit import door
     db_path = cfg.data_root / "accounts.db"
     accounts = AccountStore(db_path)
@@ -18,22 +46,31 @@ def build_server(cfg, host=None, port=None):
         init = getattr(store, "init_schema", None)
         if callable(init):
             init()
+    store = Store(str(cfg.data_root))
+    stones = StoneStore(store)
     route_table = list(door.routes())
     try:
         from runrit import account as account_mod
         route_table += list(account_mod.routes())
     except ImportError:
         pass
-    routes_map = {(m, p): h for (m, p, h) in route_table}
+    try:
+        from runrit import files_web
+        route_table += list(files_web.routes())
+    except ImportError:
+        pass
+    compiled = [(m, _compile(p), h) for (m, p, h) in route_table]
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
             pass
         def _dispatch(self, method):
             path = self.path.split("?", 1)[0]
             form = {}
+            raw_body = b""
             if method == "POST":
                 length = int(self.headers.get("Content-Length") or 0)
-                raw = self.rfile.read(length).decode("utf-8") if length else ""
+                raw_body = self.rfile.read(length) if length else b""
+                raw = raw_body.decode("utf-8", "replace")
                 parsed = parse_qs(raw)
                 form = {k: v[0] if v else "" for k, v in parsed.items()}
             cookie_dict = {}
@@ -53,8 +90,16 @@ def build_server(cfg, host=None, port=None):
                     aid = getattr(sess, "account_id", None)
                     if aid is not None:
                         account = accounts.get_by_id(aid)
-            ctx = RequestContext(cfg=cfg, accounts=accounts, sessions=sessions, form=form, cookies=cookie_dict, account=account, session_token=token, user_agent=self.headers.get("User-Agent", ""))
-            handler = routes_map.get((method, path))
+            ctx = RequestContext(cfg=cfg, accounts=accounts, sessions=sessions, form=form, cookies=cookie_dict, account=account, session_token=token, user_agent=self.headers.get("User-Agent", ""), body=raw_body, store=store, stones=stones)
+            handler = None
+            for (m, parts, h) in compiled:
+                if m != method:
+                    continue
+                params = _match(parts, path)
+                if params is not None:
+                    ctx.path_params = params
+                    handler = h
+                    break
             if handler is None:
                 resp = Response(404, "Not found", {"Content-Type": "text/plain; charset=utf-8"})
             else:
@@ -77,6 +122,8 @@ def build_server(cfg, host=None, port=None):
     server = ThreadingHTTPServer((host if host is not None else cfg.host, port if port is not None else cfg.port), Handler)
     server.accounts = accounts
     server.sessions = sessions
+    server.store = store
+    server.stones = stones
     return server
 
 

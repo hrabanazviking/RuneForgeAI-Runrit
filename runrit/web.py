@@ -26,3 +26,7 @@ class RequestContext:
     account: object = None
     session_token: object = None
     user_agent: str = ""
+    body: bytes = b""
+    path_params: dict = field(default_factory=dict)
+    store: object = None
+    stones: object = None

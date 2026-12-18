@@ -1,39 +1,39 @@
-# Rúnrit — example service configuration (WS-0 draft)
+# Runrit -- example service configuration
 #
 # This file is the SHAPE of the configuration only. Every value here is a
 # placeholder or a proposed default. It is safe to commit because it holds
 # no real addresses and nothing private.
 #
-# The REAL configuration lives only on the machine that runs Rúnrit, at:
+# The REAL configuration lives only on the machine that runs Runrit, at:
 #     /etc/runrit/runrit.conf
 # That real file is set by the person who installs the service on that
 # machine, and it must never be copied back into this repository.
 #
-# Format: plain key = value lines, one per line. Lines starting with #
-# are comments. The service reads this file when it is started with:
-#     --config /etc/runrit/runrit.conf
-# (see deploy/runrit.service).
+# Format: TOML. The service reads this file when it is started with:
+#     python -m runrit --config /etc/runrit/runrit.conf
+# (see deploy/runrit.service; the RUNRIT_CONFIG environment variable
+# names the file when --config is not given.)
 #
-# Note on sign-in material: Rúnrit has no sign-in values in this file at
+# Required keys: host, port, data_root. Optional keys: cache_dir,
+# session_days, cookie_secure, lockout_threshold, lockout_minutes.
+#
+# Note on sign-in material: Runrit has no sign-in values in this file at
 # all, by design. Pass-runes are kept hashed inside the Store (under
 # data_root, below), never in plain form in any config file.
 
 # --- Where the service listens -------------------------------------------
 #
-# bind_host — the hostname the HTTP service binds to on the Pi.
+# host -- the hostname the HTTP service binds to on the Pi.
 #   Set by: the installer, in the real file on the machine only.
 #   Use a name, never a numeric address, in any file or in code.
-#   The commented example below is a placeholder name, not a real host.
 #   For a first local-only seat, the loopback name is the safe choice;
 #   for a tailnet seat, use the Pi's tailnet hostname as written on
-#   that machine. Choose ONE line on the machine and uncomment it there.
-# bind_host = localhost
-# bind_host = PLACEHOLDER-TAILNET-HOSTNAME
-bind_host = localhost
+#   that machine.
+host = "localhost"
 
-# port — the TCP port the HTTP service listens on.
+# port -- the TCP port the HTTP service listens on.
 #   Set by: the installer, in the real file on the machine only.
-#   8430 is the proposed default for Rúnrit. Note: 8420 and 8421 are
+#   8430 is the proposed default for Runrit. Note: 8420 and 8421 are
 #   already taken on the Pi by other house services, so do not use
 #   them. 8430 was checked as not listening on the Pi at design time,
 #   but the installer must confirm the chosen port is still free on
@@ -43,44 +43,36 @@ port = 8430
 
 # --- Where the data lives -------------------------------------------------
 #
-# data_root — the root of the Rúnrit Store: documents, version stones,
+# data_root -- the root of the Runrit Store: documents, version stones,
 #   sharing records, and account records. This is the durable data.
 #   Set by: the installer, in the real file on the machine only.
 #   On the Pi this lives on the external drive, not on the system card,
 #   so the data survives a card failure and the card is not worn by writes.
 #   The systemd unit skeleton requires this mount to be present before
 #   the service starts (RequiresMountsFor, see deploy/runrit.service).
-data_root = /mnt/yggdrasil/runrit-store
-
-# files_dir -- where the live Files live, at real paths on one-level
-#   shelves, per docs/store-layout.md section 1.1.
-#   Set by: derived from data_root by default; set explicitly on the
-#   machine only if a different layout is wanted there.
-files_dir = /mnt/yggdrasil/runrit-store/files
-
-# meta_dir -- the Store's metadata home (.runrit): the file-id registry,
-#   the stones, trash metadata, and the reserved accounts/ and grants/
-#   homes, per docs/store-layout.md section 1.1. Human-web session state
-#   is WS-1 territory and lives under its reserved home, not beside the
-#   documents.
-#   Set by: derived from data_root by default.
-meta_dir = /mnt/yggdrasil/runrit-store/.runrit
+#
+# DERIVED paths (never configured separately):
+#   files_dir = data_root/files   -- the live Files' derived home
+#   meta_dir  = data_root/.runrit -- the Store's metadata home: the
+#     file-id registry, the stones, trash metadata, and the reserved
+#     accounts/ and grants/ homes, per docs/store-layout.md section 1.1.
+data_root = "/mnt/yggdrasil/runrit-store"
 
 # --- Where throwaway working files live -----------------------------------
 #
-# cache_dir — rebuildable cache: rendered previews and other files the
-#   service can always make again from the Store.
-#   Set by: the installer, in the real file on the machine only.
-#   This deliberately sits beside the service on the Pi's local disk,
-#   NOT on the external drive: cache churn should not wear or fill the
-#   drive that holds the real data. Losing this whole directory must
-#   never lose a document.
-cache_dir = /home/pi/.cache/runrit
+# cache_dir -- OPTIONAL. Rebuildable cache: rendered previews and other
+#   files the service can always make again from the Store.
+#   Default when omitted: data_root/.cache
+#   Set explicitly on the machine only to move the cache beside the
+#   service on the Pi's local disk instead, so cache churn does not wear
+#   or fill the drive that holds the real data. Losing this whole
+#   directory must never lose a document.
+# cache_dir = "/home/pi/.cache/runrit"
 
 # --- Notes for whoever installs this --------------------------------------
 #
 # - Copy this example to /etc/runrit/runrit.conf on the Pi, then edit
 #   THAT copy for the real seat. Never commit the edited copy.
 # - If a value here and a value on the machine disagree, the machine's
-#   file wins — it is the only real one.
-# - Changing bind_host or port needs a service restart to take effect.
+#   file wins -- it is the only real one.
+# - Changing host or port needs a service restart to take effect.
