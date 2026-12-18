@@ -148,6 +148,7 @@ class FixtureStore:
         self._grants: list[Grant] = []
         self._stars: dict[str, set[str]] = {}   # account_id -> file_ids
         self._shelves: dict[str, Shelf] = {}
+        self._accounts: dict[str, Account] = {}  # fixture register (WS-1 owns the real one)
         self._load()
 
     # -- persistence ---------------------------------------------------------
@@ -172,6 +173,10 @@ class FixtureStore:
         self._stars = {acc: set(ids) for acc, ids in raw.get("stars", {}).items()}
         self._shelves = {s["id"]: Shelf(id=s["id"], name=s["name"], owner_id=s["owner_id"])
                          for s in raw.get("shelves", [])}
+        self._accounts = {a["id"]: Account(id=a["id"], name=a["name"],
+                                            kind=AccountKind(a["kind"]),
+                                            is_warden=a.get("is_warden", False))
+                          for a in raw.get("accounts", [])}
 
     def _save(self) -> None:
         raw = {
@@ -190,6 +195,9 @@ class FixtureStore:
             "stars": {acc: sorted(ids) for acc, ids in self._stars.items()},
             "shelves": [{"id": s.id, "name": s.name, "owner_id": s.owner_id}
                         for s in self._shelves.values()],
+            "accounts": [{"id": a.id, "name": a.name, "kind": a.kind.value,
+                          "is_warden": a.is_warden}
+                         for a in self._accounts.values()],
         }
         tmp = self._registry_path.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(raw, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -240,6 +248,18 @@ class FixtureStore:
         self._shelves[shelf.id] = shelf
         self._save()
         return shelf
+
+    def register_account(self, account: Account) -> Account:
+        """Seed the fixture account register so the Hall can speak of
+        holders and grantors by their real names and kinds (DESIGN §3.3:
+        the kind is always visible). WS-1 owns the real register; this is
+        the fixture stand-in, through the same persistence path."""
+        self._accounts[account.id] = account
+        self._save()
+        return account
+
+    def account_by_id(self, account_id: str) -> Optional[Account]:
+        return self._accounts.get(account_id)
 
     def add_grant(self, file_id: str, account_id: str, role: Role) -> Grant:
         self._get(file_id)

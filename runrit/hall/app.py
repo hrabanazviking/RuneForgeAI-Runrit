@@ -24,6 +24,7 @@ from typing import Optional
 from runrit.hall import contracts
 from runrit.hall.contracts import (
     Account,
+    AccountKind,
     FileKind,
     FileRec,
     Grant,
@@ -689,6 +690,16 @@ def make_app(store, resolve_account):
                              lambda fid: store.restore(account, fid),
                              "restore")
             if action == "purge":
+                # The agent bar is about the HAND, not the file (§14
+                # decision 4, §10.5): an agent account is refused before
+                # any file is looked up, so the refusal never leaks
+                # whether a file stands in the Trash.
+                if account.kind is AccountKind.AGENT:
+                    return _error(
+                        environ, start_response, "403 Forbidden",
+                        "Purge refused: agent hands are barred from "
+                        "emptying files for good — that act belongs to "
+                        "the file's owner or a hall-warden, twice-confirmed.")
                 rec, err = need_file()
                 if err:
                     return err
@@ -711,6 +722,61 @@ def make_app(store, resolve_account):
         except (KeyError, FileNotFoundError, LookupError):
             return _error(environ, start_response, "404 Not Found",
                           "No file with that id is visible in this hall.")
+
+    # -- the New menu's doors (§5.2) -----------------------------------------
+    # The rail's New menu names four doors; every one must open somewhere
+    # honest (Law 2). Creation itself rides the store contract's upload;
+    # shelf-growing rides the store's seeding surface until WS-1/WS-2 give
+    # it a protocol name — a store without one says so in words (501).
+
+    def _door_page(start_response, title: str, inner: str):
+        page = (
+            "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
+            "<meta name=\"viewport\" content=\"width=device-width, "
+            "initial-scale=1\">"
+            f"<title>{title} — Rúnrit</title></head><body>"
+            f"<h1>{title}</h1>{inner}"
+            "<p><a href=\"/\">Back to the hall</a></p>"
+            "</body></html>")
+        body = page.encode("utf-8")
+        start_response("200 OK", [
+            ("Content-Type", "text/html; charset=utf-8"),
+            ("Content-Length", str(len(body))),
+        ])
+        return [body]
+
+    def new_file(environ, start_response):
+        account = environ["_account"]
+        fields = _form_fields(environ)
+        name = (_first(fields, "name") or "untitled.md").strip()
+        if not name:
+            name = "untitled.md"
+        if "." not in name.rsplit("/", 1)[-1]:
+            name += ".md"
+        title = name.rsplit(".", 1)[0].replace("-", " ").replace("_", " ")
+        starter = f"# {title}\n\n".encode("utf-8")
+        outcome = store.upload(account, name, io.BytesIO(starter))
+        if not outcome.ok:
+            return _error(environ, start_response, "400 Bad Request",
+                          outcome.reason or "The file could not be created.")
+        return _act_result(environ, start_response,
+                           f"Created {outcome.name}.")
+
+    def new_shelf(environ, start_response):
+        account = environ["_account"]
+        fields = _form_fields(environ)
+        name = (_first(fields, "name") or "").strip()
+        if not name:
+            return _error(environ, start_response, "400 Bad Request",
+                          "Name the shelf first.")
+        add_shelf = getattr(store, "add_shelf", None)
+        if not callable(add_shelf):
+            return _error(environ, start_response, "501 Not Implemented",
+                          "This store cannot grow shelves yet — shelf "
+                          "keeping is being woven by the store's own crew.")
+        shelf = add_shelf(account, name)
+        return _act_result(environ, start_response,
+                           f"New shelf {shelf.name} stands in the rail.")
 
     # -- routing --------------------------------------------------------------
 
@@ -750,6 +816,34 @@ def make_app(store, resolve_account):
             file_id = path[len("/file/"):-len("/copy")].strip("/")
             if file_id and "/" not in file_id:
                 return take_copy(environ, start_response, file_id)
+        if method == "GET" and path in ("/act/new", "/act/new-shelf",
+                                        "/act/upload", "/act/upload-media"):
+            if path == "/act/new":
+                return _door_page(
+                    start_response, "New Markdown file",
+                    "<form method=\"post\" action=\"/act/new\">"
+                    "<label>File name <input name=\"name\" required "
+                    "placeholder=\"my-notes.md\"></label>"
+                    "<button type=\"submit\">Create the file</button></form>")
+            if path == "/act/new-shelf":
+                return _door_page(
+                    start_response, "New shelf",
+                    "<form method=\"post\" action=\"/act/new-shelf\">"
+                    "<label>Shelf name <input name=\"name\" required></label>"
+                    "<button type=\"submit\">Raise the shelf</button></form>")
+            accept = (" accept=\"image/*,audio/*,video/*\""
+                      if path.endswith("media") else "")
+            return _door_page(
+                start_response, "Upload a file",
+                "<form method=\"post\" action=\"/upload\" "
+                "enctype=\"multipart/form-data\">"
+                f"<label>Files <input type=\"file\" name=\"files\" "
+                f"multiple{accept}></label>"
+                "<button type=\"submit\">Add to the Store</button></form>")
+        if method == "POST" and path == "/act/new":
+            return new_file(environ, start_response)
+        if method == "POST" and path == "/act/new-shelf":
+            return new_shelf(environ, start_response)
         if method == "POST" and path.startswith("/act/"):
             action = path[len("/act/"):].strip("/")
             if action and "/" not in action:

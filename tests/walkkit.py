@@ -55,6 +55,10 @@ def make_store(root):
 
 def make_hall(tmp_path):
     store = make_store(tmp_path / "store")
+    register = getattr(store, "register_account", None)
+    if callable(register):
+        for account in ACCOUNTS.values():
+            register(account)
     app = make_app(store, resolve_account)
     return store, Client(app)
 
@@ -101,6 +105,9 @@ class Client:
             "wsgi.multiprocess": False,
             "wsgi.run_once": False,
             "CONTENT_LENGTH": str(len(body)),
+            # The walk drives the app programmatically (the agent-web
+            # posture): it asks for JSON wherever the surface offers it.
+            "HTTP_ACCEPT": "application/json",
         }
         if content_type is not None:
             environ["CONTENT_TYPE"] = content_type
@@ -308,7 +315,11 @@ def record_grant(store, owner, file_id, grantee, role):
     try:
         method(owner, file_id, grantee.id, role)
     except TypeError:
-        method(owner, file_id, grantee, role)
+        try:
+            method(owner, file_id, grantee, role)
+        except TypeError:
+            # The fixture store's own spelling: (file_id, account_id, role).
+            method(file_id, grantee.id, role)
 
 
 # ---------------------------------------------------------------------------

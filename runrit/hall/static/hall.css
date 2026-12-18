@@ -241,12 +241,22 @@ section.empty.last-seen{opacity:1;filter:none;border-style:dashed}
 .hidden{display:none !important}
 
 /* ---------- responsive (§11) ---------- */
-/* Desktop ≥1200px: the full weave above (256px rail, auto-fill grid). */
+/* Desktop ≥1200px: the full weave, stated as its own band so the
+   1200px threshold exists by name, not only by absence. */
+@media (min-width:1200px){
+  .rail{width:256px;flex-basis:256px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+}
 
 /* Tablet 768–1199px: rail narrows to 72px, icons with labels below,
-   grid 3 across, touch targets ≥44px. */
+   grid 3 across, touch targets ≥44px — the band carries its own
+   touch-target rule so it stands on its own. */
 @media (min-width:768px) and (max-width:1199px){
   .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .place,.viewbtn,.sortbtn,.sortform select,.sortform button,.menu summary,
+  .card .star,.rows .star,.bulkbar button,.bulkbar .bulk-link,.door{
+    min-height:44px;
+  }
 }
 @media (max-width:1199px){
   .rail{width:72px;flex-basis:72px;padding:14px 6px;align-items:stretch}

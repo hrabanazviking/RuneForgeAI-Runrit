@@ -40,11 +40,23 @@ CAPTURED_VMS = []
 
 
 def _install_render_stub():
+    """Record the view models the app builds while delegating to the REAL
+    renderer when it is present (integration), falling back to a minimal
+    stand-in only when the front slice has not landed yet."""
+    try:
+        from runrit.hall import render as real_render
+    except Exception:
+        real_render = None
     module = types.ModuleType("runrit.hall.render")
 
-    def hall_page(vm):
-        CAPTURED_VMS.append(vm)
-        return "<html><body>the hall: %d files</body></html>" % len(vm["files"])
+    if real_render is not None:
+        def hall_page(vm):
+            CAPTURED_VMS.append(vm)
+            return real_render.hall_page(vm)
+    else:
+        def hall_page(vm):
+            CAPTURED_VMS.append(vm)
+            return "<html><body>the hall: %d files</body></html>" % len(vm["files"])
 
     module.hall_page = hall_page
     sys.modules["runrit.hall.render"] = module
@@ -245,7 +257,7 @@ class HallAppTests(unittest.TestCase):
     def test_hall_page_renders_view_model(self):
         res = call(self.app, "GET", "/")
         self.assertEqual(res["status"], "200 OK")
-        self.assertIn(b"the hall: 3 files", res["body"])
+        self.assertIn(b"Saga One.md", res["body"])
         vm = CAPTURED_VMS[-1]
         self.assertEqual(vm["place"], "hall")
         self.assertEqual(vm["counts"]["mine"], 2)
