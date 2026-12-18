@@ -274,6 +274,16 @@ class AccountTests(unittest.TestCase):
         self.assertIn("Closed", r.body)
         self.assertIn("Agent seats", r.body)
         self.assertIn("No agent seats yet", r.body)
+        # DESIGN §9.1: the register is two tables on one page — the
+        # Agent seats half is a real (empty) table, not a placeholder
+        # paragraph, with headers from §9.3 seat-keeping.
+        agent_section = r.body.split("Agent seats", 1)[1]
+        self.assertIn("<table>", agent_section)
+        for header in ("Agent", "Keeper", "Reach", "Powers",
+                       "Pass-runes", "Last used"):
+            self.assertIn(f"<th>{header}</th>", agent_section)
+        self.assertIn('colspan="6"', agent_section)
+        self.assertIn("No agent seats yet", agent_section)
         self.assertIn("handed over in person", r.body)
         # Closed row must not carry a reset form for id 3.
         self.assertNotIn('name="account_id" value="3"', r.body)

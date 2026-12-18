@@ -259,8 +259,12 @@ def _register_page(ctx, notice=None, error=None):
     )
     parts.append(
         "<h2>Agent seats</h2>"
-        "<p>No agent seats yet \u2014 seats are named and kept under "
-        "\u00a79.3 as the Agent Web is woven.</p>"
+        "<table><thead><tr><th>Agent</th><th>Keeper</th>"
+        "<th>Reach</th><th>Powers</th><th>Pass-runes</th>"
+        "<th>Last used</th></tr></thead>"
+        "<tbody><tr><td colspan=\"6\">No agent seats yet \u2014 "
+        "seats are named and kept under \u00a79.3 as the Agent Web "
+        "is woven.</td></tr></tbody></table>"
     )
     return html(page("Accounts", "".join(parts)))
 
