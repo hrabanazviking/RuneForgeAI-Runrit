@@ -295,6 +295,27 @@ class Store:
             self._save_registry()
             return record
 
+    def purge_trashed(self, file_id: str) -> None:
+        """Permanently remove a TRASHED file: its trash bytes and its
+        registry entry. The only hard delete in the Store, added for
+        WS-3-REAL at the Hall's guarded purge gate (DESIGN §14 decision
+        4): callers must already have proven the file is trashed, the
+        actor is the owner or a warden, the act was confirmed twice,
+        and the actor is not an agent. A living file cannot be purged.
+        """
+        import shutil
+        with self._lock:
+            record = self.get(file_id)
+            if record.trashed_at is None:
+                raise FileNotInStore(
+                    "Only a file in Trash may be purged.",
+                    remedy="Move the file to Trash first.")
+            trash_subdir = os.path.join(self.trash_dir, record.file_id)
+            if os.path.isdir(trash_subdir):
+                shutil.rmtree(trash_subdir)
+            del self._records[file_id]
+            self._save_registry()
+
     def restore_from_trash(self, file_id: str) -> FileRecord:
         with self._lock:
             record = self.get(file_id)
