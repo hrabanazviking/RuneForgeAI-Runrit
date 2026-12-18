@@ -1,17 +1,18 @@
-// frame.js — the Raw Bench editor frame: boot wiring (WS-4).
+// frame.js — the Raw Bench editor frame: boot wiring (WS-4, JS-WIRING).
 //
-// SIMULATED CARVING TIMING — WS-2 SEAM STAND-IN (read this plainly):
-// the FixtureSource timing below (edit -> dirty; 400 ms quiet -> carving;
-// +300 ms -> settled with the current time) is a STAND-IN for WS-2's real
-// carving engine, wired through CarveWord + FixtureSource exactly as the
-// WS-4 contract sheet prescribes. When WS-2 lands, this seam is re-pointed
-// at the real engine source; nothing else in the frame changes.
+// CARVING SOURCE — read this plainly: when the page URL carries a file id
+// (?file=<id> or /file/<id>), the bench boots HttpSource
+// (./httpsource.js): the document loads from GET /file/<id>/raw and edits
+// carve through POST /file/<id>/carve against the real file endpoints.
+// FixtureSource (the simulated-timing seam stand-in: edit -> dirty; 400 ms quiet ->
+// carving; +300 ms -> settled) is used ONLY in the demo / no-id case and
+// in tests — it is not the engine, and this frame never presents it as one.
 //
-// The page boots in RAW mode, unconditionally. Fair view is a seam:
-// the fair mode delegates to window.__runritFairView when WS-5 registers
-// it, otherwise shows the fair chip notice and returns to Raw.
-// Stones (WS-8) and Share (WS-7) are seams the same way: real buttons wired
-// to registered handlers; with no handler they note it on the status line.
+// The page boots in RAW mode, unconditionally. The Fair view is WS-5's
+// real view, wired in ./fairview.js (parse + render + toggle + task
+// boxes) and registered as window.__runritFairView.
+// Stones (WS-8) and Share (WS-7) are seams: real buttons wired to
+// registered handlers; with no handler they note it on the status line.
 // The document name lives in this frame only (file identity is WS-2/WS-3).
 
 import { TextModel } from './model.js';
@@ -19,6 +20,8 @@ import { BenchEditor } from './editor.js';
 import { DomView } from './domview.js';
 import { attachInstruments } from './instruments.js';
 import { CarveWord, FixtureSource } from './carveword.js';
+import { HttpSource } from './httpsource.js';
+import { createFrameFairView } from './fairview.js';
 import { counts as outlineCounts } from './outline.js';
 
 const SAMPLE_TEXT = [
@@ -60,6 +63,17 @@ export const DocumentSource = {
   load() { return { name: 'Lighthouse Log', text: SAMPLE_TEXT }; },
 };
 
+// The file id, when the bench page was opened for a real file:
+// /file/<id> in the path, or ?file=<id>. No id -> the demo document.
+export function fileIdFromUrl(url) {
+  try {
+    const u = new URL(url || (typeof location !== 'undefined' ? location.href : 'http://bench.invalid/'));
+    const m = /\/file\/([^/]+)/.exec(u.pathname);
+    if (m) return decodeURIComponent(m[1]);
+    return u.searchParams.get('file') || null;
+  } catch { return null; }
+}
+
 const $ = (id) => document.getElementById(id);
 const fmtNum = (n) => Number(n).toLocaleString('en-US');
 export function formatCounts(c) { return `${fmtNum(c.words)} words \u00b7 ${fmtNum(c.lines)} lines`; }
@@ -72,20 +86,30 @@ export function registerPanelHandler(name, fn) {
   if (name in panelHandlers && typeof fn === 'function') panelHandlers[name] = fn;
 }
 
-function boot() {
+async function boot() {
   const status = (msg) => { $('status-line').textContent = msg || ''; };
-  const doc = DocumentSource.load();
+  const fileId = fileIdFromUrl();
+  let httpSource = null;
+  let doc;
+  if (fileId) {
+    httpSource = new HttpSource({ fileId });
+    try { doc = await httpSource.load(); }
+    catch { doc = { name: fileId, text: '' }; httpSource.set('held'); status('The hall did not answer — your words are held here and will carve when it answers.'); }
+  } else {
+    doc = DocumentSource.load();
+  }
   $('docname').value = doc.name;
   const model = new TextModel(doc.text);
 
   // --- Carving word over the simulated WS-2 seam -------------------------
-  const carveSource = new FixtureSource('settled', { time: nowTime() });
+  const carveSource = httpSource || new FixtureSource('settled', { time: nowTime() });
   new CarveWord({
     setText(t) { $('carveword').textContent = t; },
     setTone(tone) { const d = $('carvedot'); d.className = 'dot ' + tone; $('carveword').dataset.tone = tone; },
   }, carveSource);
   let quietTimer = null, settleTimer = null;
   function scheduleCarve() {
+    if (httpSource) { httpSource.scheduleCarve(model.text); return; }
     carveSource.set('dirty');
     clearTimeout(quietTimer); clearTimeout(settleTimer);
     quietTimer = setTimeout(() => {
@@ -94,6 +118,7 @@ function boot() {
     }, 400);
   }
   function carveNow() {
+    if (httpSource) { httpSource.carveNow(model.text); return; }
     clearTimeout(quietTimer); clearTimeout(settleTimer);
     carveSource.set('carving');
     settleTimer = setTimeout(() => carveSource.set('settled', { time: nowTime() }), 300);
@@ -112,7 +137,7 @@ function boot() {
   });
   const editor = new BenchEditor({
     model, view,
-    onEdit: () => { scheduleCarve(); refreshOutline(); if (instruments) instruments.find.refresh(); updateFindCount(); },
+    onEdit: () => { scheduleCarve(); refreshOutline(); if (instruments) instruments.find.refresh(); updateFindCount(); if (fairView) fairView.refresh(); },
     onCarveNow: () => carveNow(),
   });
   view.setEditor(editor);
@@ -120,9 +145,35 @@ function boot() {
   editor.setViewport({ firstLine: 0, lineCount: 40 });
   editor.focus();
 
+  // --- Fair view (WS-5, real): created before the mode seam so the seam
+  // delegates to it. toggle.js inside fairview.js binds the toggle
+  // buttons' clicks and Ctrl+E itself, through its host adapter.
+  let fairView = null;
+  const toggleWrap = document.querySelector('.toggle');
+  if ($('view-fair') && toggleWrap) {
+    fairView = createFrameFairView({
+      model, editor, toggleEl: toggleWrap, rawEl: $('view-raw'), fairEl: $('view-fair'), doc: document,
+      applyMode(next) {
+        mode = next;
+        $('tools-raw').classList.toggle('hidden', next !== 'raw');
+        $('tools-fair').classList.toggle('hidden', next !== 'fair');
+        $('fair-notice').classList.add('hidden');
+        syncToggle();
+        if (next === 'raw') editor.focus();
+      },
+      getTopLine: () => (editor.viewport ? editor.viewport.firstLine + 1 : 1),
+      scrollToLine: (n) => editor.setViewport({ firstLine: Math.max(0, n - 1), lineCount: editor.viewport ? editor.viewport.lineCount : 40 }),
+      onSourceEdit: () => { scheduleCarve(); refreshOutline(); editor.render(); },
+      noteCarved: () => scheduleCarve(),
+      onRefusal: (reason) => status(`That task box was not changed (${reason}) — the source is untouched.`),
+    });
+    window.__runritFairView = fairView;
+  }
+
   // --- Mode seam (boots RAW; fair delegates or honestly refuses) ---------
   let mode = 'raw';
   function setMode(next) {
+    if (fairView) { fairView.setMode(next); return fairView.getMode() === next; }
     const stage = $('stage');
     stage.classList.add('mode-fade');
     setTimeout(() => stage.classList.remove('mode-fade'), 150);
@@ -146,9 +197,11 @@ function boot() {
     $('btn-raw').tabIndex = mode === 'raw' ? 0 : -1;
     $('btn-fair').tabIndex = mode === 'fair' ? 0 : -1;
   }
-  $('btn-raw').addEventListener('click', () => setMode('raw'));
-  $('btn-fair').addEventListener('click', () => setMode('fair'));
-  for (const btn of [$('btn-raw'), $('btn-fair')]) {
+  if (!fairView) {
+    $('btn-raw').addEventListener('click', () => setMode('raw'));
+    $('btn-fair').addEventListener('click', () => setMode('fair'));
+  }
+  for (const btn of fairView ? [] : [$('btn-raw'), $('btn-fair')]) {
     btn.addEventListener('keydown', (ev) => {
       if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
         ev.preventDefault();
@@ -219,7 +272,7 @@ function boot() {
       return false;
     }
     const k = (ev.key || '').toLowerCase();
-    if (k === 'e') { setMode(mode === 'raw' ? 'fair' : 'raw'); return true; }
+    if (k === 'e') { if (fairView) return false; setMode(mode === 'raw' ? 'fair' : 'raw'); return true; }
     if (k === 'f') { openFind(false); return true; }
     if (k === 'h') { openFind(true); return true; }
     if (k === 'g') { openGoTo(); return true; }
@@ -372,7 +425,7 @@ function boot() {
     if (ev.key === 'Escape') { $('docname').value = committedName; $('docname').blur(); editor.focus(); }
   });
 
-  window.__runritFrame = { editor, view, instruments, setMode, registerPanelHandler, openStones, actions, get mode() { return mode; } };
+  window.__runritFrame = { editor, view, instruments, setMode, registerPanelHandler, openStones, actions, fairView, httpSource, fileId, get mode() { return mode; } };
   syncToggle();
   status('');
   return window.__runritFrame;
