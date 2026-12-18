@@ -56,9 +56,9 @@ class ServerTestBase(unittest.TestCase):
         self.fid = self.entry.file_id
         self.stone1 = self.entry.current_stone
         self.store.add_grant(Grant(file_id=self.fid, holder_id=self.seat.seat_id, holder_kind=vocab.KIND_AGENT, role=vocab.ROLE_STEWARD, granted_by=HUMAN_ID, granted_at=NOW))
-        self.server = make_server("127.0.0.1", 0, self.web, self.seats, self.runes)
+        self.server = make_server("localhost", 0, self.web, self.seats, self.runes)
         self.port = self.server.server_address[1]
-        self.base = f"http://127.0.0.1:{self.port}"
+        self.base = f"http://localhost:{self.port}"
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
 
@@ -222,11 +222,11 @@ if __name__ == "__main__":
 class TestAccessLog(ServerTestBase):
     def test_access_log_hook(self):
         seen = []
-        srv = make_server("127.0.0.1", 0, self.web, self.seats, self.runes, access_log=lambda m, p, s, seat: seen.append((m, p, s, seat)))
+        srv = make_server("localhost", 0, self.web, self.seats, self.runes, access_log=lambda m, p, s, seat: seen.append((m, p, s, seat)))
         t = threading.Thread(target=srv.serve_forever, daemon=True)
         t.start()
         try:
-            base = f"http://127.0.0.1:{srv.server_address[1]}"
+            base = f"http://localhost:{srv.server_address[1]}"
             call(base, "GET", "/agent/manifest")
             call(base, "POST", "/agent/session", rune=self.secret)
         finally:

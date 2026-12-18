@@ -133,9 +133,9 @@ def run_walk():
     # The REAL token door, on an ephemeral loopback port, in a thread.
     # access_log records (method, path) for every request it serves.
     access = []
-    server = make_server("127.0.0.1", 0, web, seats, runes,
+    server = make_server("localhost", 0, web, seats, runes,
                          access_log=lambda m, p, s, seat: access.append((m, p)))
-    base = f"http://127.0.0.1:{server.server_address[1]}"
+    base = f"http://localhost:{server.server_address[1]}"
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
 

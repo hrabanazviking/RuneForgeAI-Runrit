@@ -33,10 +33,10 @@ class ClientTestBase(unittest.TestCase):
         self.fid = self.entry.file_id
         self.stone1 = self.entry.current_stone
         self.store.add_grant(Grant(file_id=self.fid, holder_id=self.seat.seat_id, holder_kind=vocab.KIND_AGENT, role=vocab.ROLE_STEWARD, granted_by=HUMAN_ID, granted_at=NOW))
-        self.server = make_server("127.0.0.1", 0, self.web, self.seats, self.runes)
+        self.server = make_server("localhost", 0, self.web, self.seats, self.runes)
         self.port = self.server.server_address[1]
         # trailing slash on purpose: client must normalise it
-        self.base = f"http://127.0.0.1:{self.port}/"
+        self.base = f"http://localhost:{self.port}/"
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.client = AgentClient(self.base, self.secret)
