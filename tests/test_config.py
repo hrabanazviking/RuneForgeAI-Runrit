@@ -66,6 +66,18 @@ class ConfigTests(unittest.TestCase):
             with self.assertRaises(ConfigError):
                 load_config()
 
+    def test_data_root_string_coerced_to_path(self):
+        cfg = Config(host="localhost", port=0, data_root="/tmp/runrit-data")
+        self.assertIsInstance(cfg.data_root, pathlib.Path)
+        self.assertEqual(cfg.data_root, pathlib.Path("/tmp/runrit-data"))
+        # load_config behaviour is unchanged: it still yields a Path.
+        tmp, path = self._write(
+            'host = "localhost"\nport = 0\ndata_root = "/tmp/runrit-data"\n'
+        )
+        loaded = load_config(path)
+        self.assertIsInstance(loaded.data_root, pathlib.Path)
+        self.assertEqual(loaded.data_root, pathlib.Path("/tmp/runrit-data"))
+
     def test_ensure_dirs_creates_data_root(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp) / "deep" / "data"

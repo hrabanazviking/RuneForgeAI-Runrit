@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import pathlib
+from pathlib import Path
 import tomllib
 from dataclasses import dataclass
 
@@ -26,6 +27,9 @@ class Config:
     cookie_secure: bool = False
     lockout_threshold: int = 10
     lockout_minutes: int = 15
+
+    def __post_init__(self):
+        self.data_root = Path(self.data_root)
 
 
 _REQUIRED_KEYS = ("host", "port", "data_root")
