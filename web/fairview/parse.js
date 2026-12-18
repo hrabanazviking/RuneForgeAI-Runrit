@@ -81,6 +81,7 @@ function frontMatterEnd(lines) {
 function parseBlocks(lines, firstLineNo, allowFrontMatter) {
   const children = [];
   const ctx = {
+    firstLineNo,
     parseBlocks: (lineArray, lineNo) => parseBlocks(lineArray, lineNo ?? 1, false),
   };
   let i = 0;
@@ -120,7 +121,10 @@ function parseBlocks(lines, firstLineNo, allowFrontMatter) {
     // Block plugins: after front matter + fence, before all other core blocks
     // and the paragraph fallback, in registration order.
     let consumed = false;
-    for (const plugin of plugins) {
+    // A thematic-break line is a break, never a list item (CommonMark gives
+    // the break precedence) — plugins do not see it. (WS-5 integration fix.)
+    const candidates = isThematicBreak(line) ? [] : plugins;
+    for (const plugin of candidates) {
       const res = plugin.tryParse(lines, i, ctx);
       if (res && res.node && typeof res.next === 'number' && res.next > i && res.next <= lines.length) {
         const node = res.node;
@@ -197,3 +201,6 @@ export function parseDocument(text) {
   if (text === '') lines = [];
   return { type: 'document', children: parseBlocks(lines, 1, true) };
 }
+
+// Test seam (WS-5 integration): lets suites reset the registry between cases.
+export function __resetBlockPlugins() { plugins.length = 0; }

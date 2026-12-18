@@ -198,6 +198,17 @@ function unwrapFirstParagraph(html) {
   return html.slice(openEnd + 1, close) + html.slice(close + 4);
 }
 
+// WS-5 integration fix: render.js puts a block's own ᚱ glyph inside its <p>;
+// when an item unwraps its first paragraph, that glyph would duplicate the
+// item's glyph (same line). Drop the unwrapped paragraph's leading glyph
+// when it names the item's own line — the item's glyph remains the anchor.
+function dropDupGlyph(html, line) {
+  const prefix = '<span class="src-anchor" data-goto-line="' + line + '"';
+  if (!html.startsWith(prefix)) return html;
+  const end = html.indexOf('</span>');
+  return end === -1 ? html : html.slice(end + 7);
+}
+
 function render(node, ctx, api) {
   const tag = node.ordered ? 'ol' : 'ul';
   const startAttr = node.ordered ? ` start="${node.start == null ? 1 : node.start}"` : '';
@@ -211,9 +222,9 @@ function render(node, ctx, api) {
     }
     let body = api.renderBlocks(item.children, ctx);
     if (item.task) {
-      body = unwrapFirstParagraph(body);
+      body = dropDupGlyph(unwrapFirstParagraph(body), item.srcLine);
     } else if (item.children.length === 1) {
-      body = stripWrappingParagraph(body);
+      body = dropDupGlyph(stripWrappingParagraph(body), item.srcLine);
     }
     out += body;
     out += '</li>';

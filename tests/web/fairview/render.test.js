@@ -72,8 +72,8 @@ test('front matter renders the filed B-WS5-1 shape, raw escaped', () => {
 
 test('list and table delegate to registered plugins via the api', () => {
   __resetBlockPlugins();
-  registerBlockPlugin({ name: 'list', render: (node, c, api) => `<ul${api.anchorAttrs(node)}>${api.glyph(node)}<li>${node.items.length}</li></ul>` });
-  registerBlockPlugin({ name: 'table', render: (node, c, api) => `<table${api.anchorAttrs(node)}><tr><td>${api.renderInline(node.header[0], c)}</td></tr></table>` });
+  registerBlockPlugin({ name: 'list', tryParse: () => null, render: (node, c, api) => `<ul${api.anchorAttrs(node)}>${api.glyph(node)}<li>${node.items.length}</li></ul>` });
+  registerBlockPlugin({ name: 'table', tryParse: () => null, render: (node, c, api) => `<table${api.anchorAttrs(node)}><tr><td>${api.renderInline(node.header[0], c)}</td></tr></table>` });
   const list = renderBlocks([{ type: 'list', ordered: false, start: 1, items: [{ srcLine: 2, srcEnd: 2, task: null, children: [] }], srcLine: 2, srcEnd: 2 }], ctx);
   assert.ok(list.startsWith('<ul data-src-line="2" data-src-end="2">'));
   assert.ok(list.includes('<li>1</li>'));

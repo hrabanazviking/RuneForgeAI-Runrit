@@ -21,8 +21,8 @@ window.__STRINGS = STRINGS;
 </script>
 <header><h1 id="harness-title"></h1></header>
 <div id="mode-toggle" role="radiogroup" aria-label="View mode">
-  <button type="button" id="seg-raw" role="radio" aria-checked="true"></button>
-  <button type="button" id="seg-fair" role="radio" aria-checked="false"></button>
+  <button type="button" id="seg-raw" data-mode="raw" role="radio" aria-checked="true"></button>
+  <button type="button" id="seg-fair" data-mode="fair" role="radio" aria-checked="false"></button>
 </div>
 <p id="status" aria-live="polite"></p>
 <section id="raw-pane"><pre id="raw-text" class="harness-raw"></pre></section>
@@ -578,7 +578,8 @@ Filler note 10 for section 12: the invented clerk Sella Marrow copied the day's 
 The ledger closes with a final line of synthetic prose, written only so the acceptance walk can stand on the last line of a long file and find its block waiting there.</script>
 <script type="module">
 const S = window.__STRINGS;
-import { parseDocument, registerBlockPlugin } from './parse.js';
+import { parseDocument } from './parse.js';
+import { registerBuiltinPlugins, createRenderContext } from './plugins.js';
 import * as listsPlugin from './plugin-lists.js';
 import * as tablesPlugin from './plugin-tables.js';
 import { renderInline } from './inline.js';
@@ -592,7 +593,7 @@ document.getElementById('harness-title').textContent = S.harnessTitle;
 document.getElementById('seg-raw').textContent = S.rawLabel;
 document.getElementById('seg-fair').textContent = S.fairLabel;
 document.getElementById('fair-chip').textContent = S.fairChip;
-for (const p of [listsPlugin, tablesPlugin]) { const reg = p.register || p.default; if (typeof reg === 'function') { try { reg(registerBlockPlugin); } catch (e) { console.warn('plugin register skipped', e); } } }
+registerBuiltinPlugins();
 // In-memory text model — the harness's only source; the fixture text is synthetic.
 const model = { text: document.getElementById('fixture-doc').textContent.replace(/^\n/, '') };
 const lines = model.text.split('\n');
@@ -601,8 +602,8 @@ rawPre.textContent = lines.map((l, i) => String(i + 1).padStart(4, ' ') + '  ' +
 const parsed = parseDocument(model.text);
 const blocks = flattenBlocks(parsed);
 const fairView = document.getElementById('fair-view');
-fairView.innerHTML = renderDocument(parsed);
-let cursorLine = 0, topLine = 0;
+fairView.innerHTML = renderDocument(parsed, createRenderContext({}));
+let cursorLine = 1, topLine = 1;
 const host = {
   getMode: () => (document.getElementById('fair-pane').classList.contains('harness-hidden') ? 'raw' : 'fair'),
   applyMode: (m) => { document.getElementById('fair-pane').classList.toggle('harness-hidden', m !== 'fair'); document.getElementById('raw-pane').classList.toggle('harness-hidden', m === 'fair'); document.getElementById('seg-raw').setAttribute('aria-checked', String(m === 'raw')); document.getElementById('seg-fair').setAttribute('aria-checked', String(m === 'fair')); document.getElementById('status').textContent = m; },
@@ -614,14 +615,16 @@ const host = {
   scrollToBlock: (i) => { const b = blocks[i]; if (!b) return; topLine = b.srcLine; const el = fairView.querySelector('[data-src-line="' + b.srcLine + '"]'); if (el) el.scrollIntoView(); },
 };
 const toggleEl = document.getElementById('mode-toggle');
-const toggle = createModeToggle({ toggleEl, rawEl: document.getElementById('raw-pane'), fairEl: document.getElementById('fair-pane'), blocks, host, doc: parsed, reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches, setTimeoutFn: (fn, ms) => window.setTimeout(fn, ms) });
-document.getElementById('seg-raw').addEventListener('click', () => toggle.setMode('raw'));
-document.getElementById('seg-fair').addEventListener('click', () => toggle.setMode('fair'));
-document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'e') { e.preventDefault(); toggle.setMode(host.getMode() === 'raw' ? 'fair' : 'raw'); } });
+const toggle = createModeToggle({ toggleEl, rawEl: document.getElementById('raw-pane'), fairEl: document.getElementById('fair-pane'), blocks, host, doc: document, reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches, setTimeoutFn: (fn, ms) => window.setTimeout(fn, ms) });
+// Segment clicks and Ctrl+E are wired by toggle.js itself (§6.3); the
+// harness adds no second listener — a duplicate would toggle twice.
 // Task boxes bind to the in-memory text model: checking one rewrites its source line.
-const bindTasks = taskbox.bindTaskBoxes || taskbox.bind || null;
-if (typeof bindTasks === 'function') bindTasks(fairView, { getText: () => model.text, setText: (t) => { model.text = t; }, blocks });
-else fairView.addEventListener('change', (e) => { const t = e.target; if (t && t.type === 'checkbox' && t.dataset && t.dataset.srcLine !== undefined) { const i = Number(t.dataset.srcLine); const ls = model.text.split('\n'); ls[i] = ls[i].replace(/\[[ x]\]/, t.checked ? '[x]' : '[ ]'); model.text = ls.join('\n'); } });
+taskbox.bindTaskBoxes(fairView, {
+  getText: () => model.text,
+  applyEdit: (edit) => { model.text = model.text.slice(0, edit.start) + edit.insert + model.text.slice(edit.end); return true; },
+  noteCarved: () => { document.getElementById('status').textContent = 'task carved (in-memory model)'; },
+  onRefusal: (reason) => { document.getElementById('status').textContent = 'task edit refused: ' + reason; },
+});
 </script>
 </body>
 </html>

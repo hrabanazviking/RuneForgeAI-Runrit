@@ -2,7 +2,9 @@
 // sibling crews' web/fairview modules land together. Standalone it fails to load
 // (module not found) — that is honest pre-integration state, NOT a stubbed proof
 // (house law 4: no mock mode). Fixture sanity that CAN run now lives in fixtures.test.js.
-// Line convention: 0-based source lines (the TextModel convention of WS-4).
+// Line convention: 1-based source lines (the fair-view contract, DESIGN §6.6).
+// (WS-5 integration reconciliation: W10's draft ran 0-based; the shipped
+// modules are 1-based, so content-search targets shift +1 at use.)
 // Pipeline assumption (flagged to coordinator): parseDocument(text) returns blocks
 // or {blocks}; renderDocument/render + flattenBlocks consume that parse result;
 // anchors consume the flattened block array. asBlocks() normalises the parse shape.
@@ -15,6 +17,8 @@ import { parseDocument } from '../../../web/fairview/parse.js';
 import { renderDocument } from '../../../web/fairview/render.js';
 import { flattenBlocks, blockAtLine, blockIndexAtLine } from '../../../web/fairview/anchors.js';
 import { createModeToggle } from '../../../web/fairview/toggle.js';
+import { registerBuiltinPlugins } from '../../../web/fairview/plugins.js';
+registerBuiltinPlugins();
 import { tenTargetLines } from './fixtures.test.js';
 const here = dirname(fileURLToPath(import.meta.url));
 const fx = (n) => readFileSync(join(here, '..', 'fixtures', 'fairview', n), 'utf8');
@@ -45,7 +49,7 @@ function makeHost(blocks, cursorLine, topLine) {
 }
 const instantClock = (fn) => { fn(); return 1; };
 function makeToggle(blocks, parsed, host) {
-  return createModeToggle({ toggleEl: new FakeEl('div'), rawEl: new FakeEl('section'), fairEl: new FakeEl('section'), blocks, host, doc: parsed, reducedMotion: true, setTimeoutFn: instantClock });
+  return createModeToggle({ toggleEl: new FakeEl('div'), rawEl: new FakeEl('section'), fairEl: new FakeEl('section'), blocks, host, doc: new FakeEl('div'), reducedMotion: true, setTimeoutFn: instantClock });
 }
 // --- THE TEN PLACES ---
 test('ten places: every landing is the block you left', () => {
@@ -53,20 +57,23 @@ test('ten places: every landing is the block you left', () => {
   const { parsed, blocks } = flatOf(text);
   assert.ok(blocks.length > 20, 'expected a rich block list');
   for (const t of tenTargetLines(lines)) {
-    const cursorLine = t.line;
+    const cursorLine = t.line + 1; // content-search index (0-based) -> source line (1-based)
     const idx = blockIndexAtLine(blocks, cursorLine);
     assert.ok(idx >= 0, `${t.label}: no block contains cursor line ${cursorLine}`);
     const block = blocks[idx];
     assert.ok(block.srcLine <= cursorLine && cursorLine <= block.srcEnd, `${t.label}: block [${block.srcLine},${block.srcEnd}] must contain ${cursorLine}`);
     // top of view: nearest section heading at or above the cursor (fallback: doc start)
-    let topLine = 0; for (let i = cursorLine; i >= 0; i--) { if (lines[i].startsWith('## ')) { topLine = i; break; } }
+    let topLine = 1; for (let i = cursorLine; i >= 1; i--) { if (lines[i - 1].startsWith('## ')) { topLine = i; break; } }
     const topIdx = blockIndexAtLine(blocks, topLine); const topBlock = blocks[topIdx];
     const host = makeHost(blocks, cursorLine, topLine);
     const toggle = makeToggle(blocks, parsed, host);
     toggle.setMode('fair');
-    assert.ok(host.calls.scrollToBlock.includes(idx), `${t.label}: fair landing must be scrollToBlock(${idx}), got ${JSON.stringify(host.calls.scrollToBlock)}`);
+    // §6.3's two promises, separately: the SCROLL keeps the top block (the
+    // heading topping the raw view tops the fair view); the CURSOR's block is
+    // remembered by the toggle and proven on the return leg below.
+    assert.ok(host.calls.scrollToBlock.includes(topIdx), `${t.label}: fair scroll must land on the top block scrollToBlock(${topIdx}), got ${JSON.stringify(host.calls.scrollToBlock)}`);
     const landed = blocks[host.calls.scrollToBlock[host.calls.scrollToBlock.length - 1]];
-    assert.ok(landed.srcLine <= cursorLine && cursorLine <= landed.srcEnd, `${t.label}: landed block must contain the line left`);
+    assert.ok(landed === topBlock, `${t.label}: landed block must be the block at the top of the raw view`);
     host.calls.setCursorLine.length = 0; host.calls.scrollToLine.length = 0;
     toggle.setMode('raw');
     assert.ok(host.calls.setCursorLine.includes(block.srcLine), `${t.label}: raw cursor must return to block srcLine ${block.srcLine}, got ${JSON.stringify(host.calls.setCursorLine)}`);
@@ -105,13 +112,22 @@ test('long-doc render: tables have th, images have alt, script text is escaped',
 test('anchor completeness on long-doc.md', () => {
   const text = fx('long-doc.md'); const lines = linesOf(text);
   const { blocks } = flatOf(text);
-  lines.forEach((l, i) => { if (l.trim() === '') return; assert.ok(blocks.some((b) => b.srcLine <= i && i <= b.srcEnd), `non-blank line ${i} uncovered: ${l.slice(0, 50)}`); });
+  lines.forEach((l, i) => { const n = i + 1; if (l.trim() === '') return; assert.ok(blocks.some((b) => b.srcLine <= n && n <= b.srcEnd), `non-blank line ${n} uncovered: ${l.slice(0, 50)}`); });
   const sample = []; for (let k = 0; k < 50; k++) sample.push(Math.floor((k / 50) * lines.length));
   for (const i of sample) {
-    const brute = blocks.find((b) => b.srcLine <= i && i <= b.srcEnd) || null;
-    const got = blockAtLine(blocks, i);
-    if (brute === null) { assert.ok(got === null || got === undefined || got === -1, `line ${i}: expected no block`); continue; }
+    const n = i + 1; // sample indexes are 0-based; source lines are 1-based
+    const containing = blocks.filter((b) => b.srcLine <= n && n <= b.srcEnd);
+    let expected;
+    if (containing.length) {
+      expected = containing.reduce((a, b) => (b.depth > a.depth || (b.depth === a.depth && b.srcLine >= a.srcLine) ? b : a));
+    } else {
+      const before = blocks.filter((b) => b.srcEnd < n);
+      expected = before.length
+        ? before.reduce((a, b) => (b.srcEnd > a.srcEnd || (b.srcEnd === a.srcEnd && b.depth > a.depth) ? b : a))
+        : blocks[0];
+    }
+    const got = blockAtLine(blocks, n);
     const gotBlock = typeof got === 'number' ? blocks[got] : got;
-    assert.ok(gotBlock && gotBlock.srcLine === brute.srcLine && gotBlock.srcEnd === brute.srcEnd, `line ${i}: blockAtLine disagrees with brute-force scan`);
+    assert.ok(gotBlock && expected && gotBlock.srcLine === expected.srcLine && gotBlock.srcEnd === expected.srcEnd, `line ${n}: blockAtLine disagrees with the contract scan`);
   }
 });
