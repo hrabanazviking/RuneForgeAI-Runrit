@@ -321,11 +321,32 @@ class Store:
             record = self.get(file_id)
             if record.trashed_at is None:
                 return record
+            # The old path may have been taken while this file sat in
+            # Trash — by a newer living file in the registry, or by a
+            # file lying on the shelf unregistered. A restore must never
+            # silently overwrite either: it refuses, with its remedy
+            # named, and the file stays in Trash (the create/rename rule
+            # for a held path, DESIGN §10.1). Without this check the
+            # os.replace below destroyed the newer file's bytes and left
+            # two living records pointing at one path.
+            other = self.find_by_path(record.relpath)
+            if other is not None and other.file_id != file_id:
+                raise FileNotInStore(
+                    "Another file now lives at that path.",
+                    remedy="Rename or move the file now living there, "
+                           "then restore from Trash again.")
+            dst = os.path.join(self.data_root, *record.relpath.split("/"))
+            if os.path.exists(dst):
+                raise FileNotInStore(
+                    "A file already lies at that path.",
+                    remedy="Move the file lying there aside, "
+                           "then restore from Trash again.")
             src = self.abspath(record)
             record.trashed_at = None
             dst = self.abspath(record)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             os.replace(src, dst)
+            _fsync_dir(os.path.dirname(dst))
             record.trash_name = ""
             self._save_registry()
             return record
