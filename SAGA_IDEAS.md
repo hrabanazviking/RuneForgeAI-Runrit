@@ -134,3 +134,18 @@ Default branch `main` at [`a5a4f60fe4e2`](https://github.com/hrabanazviking/Rune
 6. In media/probe.py _wav, provide a provenance field distinguishing complete declared data size from truncated byte-limited duration estimation; check a valid short audio fixture versus one incomplete data chunk.
 7. In media/probe.py _jpeg, preserve discovered dimension and probe completeness as different observations rather than letting a front-header-only fixture be described identically to a complete image; check a known-good small image and a deliberately truncated ordinary file.
 8. In sharing/copy.py expired_link_words, provide an explicit timezone-aware display or documented timezone label so time of expiry is interpretable by remote recipients; compare equivalent instants in two offset representations.
+
+## 2026-12-28
+
+Default branch `main` at [`b42c8b6ff607`](https://github.com/hrabanazviking/RuneForgeAI-Runrit/tree/b42c8b6ff607f925338e580531d973d547aa8e68); active.
+
+Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: Read-only static source/proposal review at pinned head; cumulative SAGA_IDEAS.md checked; no execution.
+
+1. In runrit/cache.py FileCache.write_journal/read_journal, bind metadata and content to a durable generation/digest and detect crash between two writes rather than pairing new bytes with old sidecar; inject failure before sidecar replace and verify recovery remains explicitly incomplete.
+2. In runrit/cache.py FileCache.clear_journal, distinguish missing file and failed deletion in an explicit receipt so callers cannot claim journal cleanup when a permission error occurred; simulate each case with inert filesystem fixtures.
+3. In runrit/cache.py FileCache.journal_file_ids, sort returned IDs and distinguish incomplete sidecar-only entries from recoverable pairs; test shuffled synthetic entries with one missing binary.
+4. In runrit/cache.py FileCache.check_freshness, clarify whether same hash but newer stone ID is current for content and stale for provenance; return both indicators and test equal bytes with two distinct stone identities.
+5. In runrit/cache.py FileCache.background_check, expose observer failure separately when on_newer itself raises; use stub callback failure and verify caller can observe termination instead of a daemon silently dying.
+6. In runrit/cache.py FileCache.put and _read_entry, constrain file IDs to canonical safe storage names at cache boundary to prevent a malformed caller's path from escaping the cache; validate slash, dot traversal and legitimate generated ID in disposable fixtures.
+
+Limitations: No tests run, no edits. Limited to inspected files and no padding to ten.
