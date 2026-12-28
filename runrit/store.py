@@ -19,12 +19,14 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import stat
 import threading
 import time
 import uuid
 from dataclasses import dataclass, field
 
-from .errors import FileNotInStore, PathOutsideStore, ShelfTooDeep
+from .errors import (FileNotInStore, PathOutsideStore, ShelfTooDeep,
+                     StoreRecoveryRequired)
 
 META_DIR = ".runrit"
 REGISTRY_NAME = "registry.json"
@@ -130,6 +132,7 @@ class Store:
         self.trash_dir = os.path.join(self.meta_dir, "trash")
         self._lock = threading.RLock()
         self._records: dict[str, FileRecord] = {}
+        self._recovery_reason: str | None = None
         os.makedirs(self.meta_dir, exist_ok=True)
         os.makedirs(self.trash_dir, exist_ok=True)
         self._load_registry()
@@ -137,10 +140,19 @@ class Store:
     # -- reachability -----------------------------------------------------
     def available(self) -> bool:
         """The hall answers: the data root is present and writable."""
-        try:
-            return os.path.isdir(self.data_root) and os.access(self.data_root, os.W_OK)
-        except OSError:
-            return False
+        with self._lock:
+            if self._recovery_reason is not None:
+                return False
+            try:
+                return os.path.isdir(self.data_root) and os.access(self.data_root, os.W_OK)
+            except OSError:
+                return False
+
+    def _require_writable(self) -> None:
+        # Called under the instance lock before any mutation. Never clear an
+        # uncertain restore merely because the disk has become reachable.
+        if self._recovery_reason is not None:
+            raise StoreRecoveryRequired(self._recovery_reason)
 
     # -- registry ----------------------------------------------------------
     def _load_registry(self) -> None:
@@ -208,6 +220,7 @@ class Store:
         the caller's to cut (WS-2's engine does it in the same breath)."""
         rel = self._check_relpath(relpath)
         with self._lock:
+            self._require_writable()
             if self.find_by_path(rel) is not None:
                 raise FileNotInStore(
                     "A file already lives at that path.",
@@ -224,6 +237,7 @@ class Store:
         """Adopt a file already lying on a shelf into the registry."""
         rel = self._check_relpath(relpath)
         with self._lock:
+            self._require_writable()
             existing = self.find_by_path(rel)
             if existing is not None:
                 return existing
@@ -243,6 +257,7 @@ class Store:
         stone, and agent reference — is unmoved (DESIGN §3.3)."""
         rel = self._check_relpath(new_relpath)
         with self._lock:
+            self._require_writable()
             record = self.get(file_id)
             if record.trashed_at is not None:
                 raise FileNotInStore("A file in Trash cannot be renamed.",
@@ -276,13 +291,16 @@ class Store:
     def write(self, file_id: str, content: bytes) -> str:
         """Atomic write-back of a living file. Returns the new content hash.
         Only the carving engine calls this; stones are cut around it."""
-        record = self.get(file_id)
-        atomic_write(self.abspath(record), content)
-        return content_hash(content)
+        with self._lock:
+            self._require_writable()
+            record = self.get(file_id)
+            atomic_write(self.abspath(record), content)
+            return content_hash(content)
 
     # -- trash (soft; the Stone Row survives, §8.4) -----------------------------
     def trash(self, file_id: str) -> FileRecord:
         with self._lock:
+            self._require_writable()
             record = self.get(file_id)
             if record.trashed_at is not None:
                 return record
@@ -305,6 +323,7 @@ class Store:
         """
         import shutil
         with self._lock:
+            self._require_writable()
             record = self.get(file_id)
             if record.trashed_at is None:
                 raise FileNotInStore(
@@ -317,36 +336,65 @@ class Store:
             self._save_registry()
 
     def restore_from_trash(self, file_id: str) -> FileRecord:
+        """Publish a regular trashed file without replacing a directory entry.
+
+        Requires hard links on the same filesystem; there is no overwrite
+        fallback. Both names are retained on uncertain registry publication.
+        The recovery latch belongs to this instance, not to a crash journal.
+        """
         with self._lock:
+            self._require_writable()
             record = self.get(file_id)
             if record.trashed_at is None:
                 return record
-            # The old path may have been taken while this file sat in
-            # Trash — by a newer living file in the registry, or by a
-            # file lying on the shelf unregistered. A restore must never
-            # silently overwrite either: it refuses, with its remedy
-            # named, and the file stays in Trash (the create/rename rule
-            # for a held path, DESIGN §10.1). Without this check the
-            # os.replace below destroyed the newer file's bytes and left
-            # two living records pointing at one path.
             other = self.find_by_path(record.relpath)
             if other is not None and other.file_id != file_id:
                 raise FileNotInStore(
                     "Another file now lives at that path.",
                     remedy="Rename or move the file now living there, "
                            "then restore from Trash again.")
+
+            src = self.abspath(record)
             dst = os.path.join(self.data_root, *record.relpath.split("/"))
-            if os.path.exists(dst):
+            if not stat.S_ISREG(os.lstat(src).st_mode):
+                raise OSError("Trash restoration requires a regular file.")
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            try:
+                # Atomic no-replace: even a late arrival or dangling symlink
+                # occupies the name. Until the link succeeds the record and
+                # its Trash path remain unchanged.
+                os.link(src, dst, follow_symlinks=False)
+            except FileExistsError as exc:
                 raise FileNotInStore(
                     "A file already lies at that path.",
                     remedy="Move the file lying there aside, "
-                           "then restore from Trash again.")
-            src = self.abspath(record)
-            record.trashed_at = None
-            dst = self.abspath(record)
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            os.replace(src, dst)
-            _fsync_dir(os.path.dirname(dst))
-            record.trash_name = ""
-            self._save_registry()
+                           "then restore from Trash again.") from exc
+
+            # Two names, one inode (not independent backups). Do not remove
+            # the Trash name until the registry has been published.
+            old_trashed_at, old_trash_name = record.trashed_at, record.trash_name
+            record.trashed_at, record.trash_name = None, ""
+            try:
+                _fsync_dir(os.path.dirname(dst))
+                self._save_registry()
+            except Exception as exc:
+                record.trashed_at, record.trash_name = old_trashed_at, old_trash_name
+                self._recovery_reason = (
+                    "Restore registry commit is uncertain; both paths were kept. "
+                    "Stop using this Store for writes and reconcile the on-disk "
+                    "registry and files before retrying.")
+                raise StoreRecoveryRequired(self._recovery_reason) from exc
+
+            try:
+                os.unlink(src)
+            except OSError as exc:
+                # The registry is already living. Block subsequent writes,
+                # including a new trash operation whose source and target
+                # might otherwise still be links to the same inode.
+                self._recovery_reason = (
+                    "Restore was registered, but the Trash link could not be "
+                    "removed; the living file is intact. Stop using this Store "
+                    "for writes and reconcile the leftover Trash link.")
+                raise StoreRecoveryRequired(self._recovery_reason) from exc
+            _fsync_dir(os.path.dirname(src))
             return record

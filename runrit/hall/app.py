@@ -21,6 +21,7 @@ import urllib.parse
 import zipfile
 from typing import Optional
 
+from runrit.errors import FileNotInStore, StoreRecoveryRequired
 from runrit.hall import contracts
 from runrit.hall.contracts import (
     Account,
@@ -685,10 +686,14 @@ def make_app(store, resolve_account):
                              "Moved to Trash",
                              lambda fid: store.trash(account, fid), "trash")
             if action == "restore":
-                return _bulk(environ, start_response, file_ids,
-                             "Brought back from Trash",
-                             lambda fid: store.restore(account, fid),
-                             "restore")
+                try:
+                    return _bulk(environ, start_response, file_ids,
+                                 "Brought back from Trash",
+                                 lambda fid: store.restore(account, fid),
+                                 "restore")
+                except FileNotInStore as exc:
+                    return _error(environ, start_response, "409 Conflict",
+                                  f"{exc} {exc.remedy or ''}".strip())
             if action == "purge":
                 # The agent bar is about the HAND, not the file (§14
                 # decision 4, §10.5): an agent account is refused before
@@ -716,6 +721,9 @@ def make_app(store, resolve_account):
                                    f"Purged {rec.name} for good.")
             return _error(environ, start_response, "400 Bad Request",
                           f"There is no act called {action} in this hall.")
+        except StoreRecoveryRequired as exc:
+            return _error(environ, start_response, "503 Service Unavailable",
+                          str(exc))
         except PermissionError as exc:
             return _error(environ, start_response, "403 Forbidden",
                           str(exc) or "You have not the passage for that act.")
