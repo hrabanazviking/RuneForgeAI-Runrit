@@ -20,6 +20,12 @@ class StoreUnreachable(RunritError):
     code = "store_unreachable"
 
 
+class StoreRecoveryRequired(RunritError, RuntimeError):
+    """A restore left both names or uncertain registry state. No more writes."""
+
+    code = "store_recovery_required"
+
+
 class FileNotInStore(RunritError):
     code = "file_not_in_store"
 
