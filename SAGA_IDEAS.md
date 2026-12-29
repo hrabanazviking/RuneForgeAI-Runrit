@@ -149,3 +149,19 @@ Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: Read-only sta
 6. In runrit/cache.py FileCache.put and _read_entry, constrain file IDs to canonical safe storage names at cache boundary to prevent a malformed caller's path from escaping the cache; validate slash, dot traversal and legitimate generated ID in disposable fixtures.
 
 Limitations: No tests run, no edits. Limited to inspected files and no padding to ten.
+
+## 2026-12-29
+
+Default branch `main` at [`936d3881c038`](https://github.com/hrabanazviking/RuneForgeAI-Runrit/tree/936d3881c0386a181aca002722a94db883d68da0); active.
+
+Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: runrit/stones.py, runrit/config.py, runrit/errors.py.
+
+1. runrit/stones.py StoneStore.cut: remove the unused read of previous stone bytes in the fold branch after confirming its digest validation role is preserved separately, cutting needless file I/O; compare folded hashes and instrument reads on synthetic stone rows.
+2. runrit/stones.py StoneStore._word_delta: add a bounded fallback or explicit unavailable delta for huge highly repetitive documents where SequenceMatcher with autojunk disabled is expensive; check exact small edits and an artificial repetitive large file with a time budget.
+3. runrit/stones.py StoneStore.restore: hold an appropriate common Store/StoneStore transaction lock across guard, live write and new stone so concurrent carving cannot silently interleave; test a controlled barrier in an isolated store with a synthetic writer.
+4. runrit/stones.py StoneStore.name_stone: distinguish pinned stone content identity from mutable display metadata by adding a rename-only receipt, making the audit semantics clear; test name change preserves digest and byte identity.
+5. runrit/stones.py StoneStore.cut: match folding by stable carver identity rather than presentation name when an identity exists, retaining name/kind in display records; test two fictional accounts with equivalent display labels and a renamed one.
+6. runrit/errors.py RunritError: add an independent golden contract for all public codes (including recovery_required) so duplicate identifiers cannot mask maintenance states; check exported codes and serialized remedies in a small fixture.
+7. runrit/config.py Config.__post_init__: reject cache_dir equal to files_dir or metadata directory before initialization rather than risk cache and canonical storage overlapping; exercise isolated equal and distinct paths.
+
+Limitations: Static proposal-only; no execution or changes. Limited to inspected source and compared cumulative ledger; no padding.
