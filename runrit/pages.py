@@ -5,7 +5,8 @@ def esc(s):
     return _html.escape(str(s if s is not None else ""), quote=True)
 
 
-_STYLE = """body{background:#0d0b12;color:#e8e0cf;font-family:Georgia,serif;margin:0;padding:2rem}main{max-width:26rem;margin:3rem auto;background:#17121f;padding:2rem;border:1px solid #7c5cbf;border-radius:8px}a{color:#b79ced}label{display:block;margin-top:1rem;font-weight:bold}input[type=text],input[type=password]{width:100%;padding:.6rem;margin-top:.3rem;box-sizing:border-box;background:#0d0b12;color:#e8e0cf;border:1px solid #7c5cbf;border-radius:4px}button[type=submit]{width:100%;margin-top:1.5rem;padding:.7rem;background:#7c5cbf;color:#fff;border:0;border-radius:4px;font-size:1rem;cursor:pointer}.error{color:#ff9d9d;border:1px solid #ff9d9d;padding:.6rem;border-radius:4px}.eye{margin-top:.4rem;background:none;border:1px solid #7c5cbf;color:#e8e0cf;border-radius:4px;padding:.3rem .6rem;cursor:pointer}"""
+_STYLE = """body{background:#0d0b12;color:#e8e0cf;font-family:Georgia,serif;margin:0;padding:2rem}main{max-width:26rem;margin:3rem auto;background:#17121f;padding:2rem;border:1px solid #7c5cbf;border-radius:8px}a{color:#b79ced}label{display:block;margin-top:1rem;font-weight:bold}input[type=text],input[type=password]{width:100%;padding:.6rem;margin-top:.3rem;box-sizing:border-box;background:#0d0b12;color:#e8e0cf;border:1px solid #7c5cbf;border-radius:4px}button[type=submit]{width:100%;margin-top:1.5rem;padding:.7rem;background:#7c5cbf;color:#fff;border:0;border-radius:4px;font-size:1rem;cursor:pointer}.error{color:#ff9d9d;border:1px solid #ff9d9d;padding:.6rem;border-radius:4px}.eye{margin-top:.4rem;background:none;border:1px solid #7c5cbf;color:#e8e0cf;border-radius:4px;padding:.3rem .6rem;cursor:pointer}nav{margin-bottom:1rem}nav a{margin-right:1em}"""
+
 
 
 def page(title, body):

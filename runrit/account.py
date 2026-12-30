@@ -12,6 +12,12 @@ from runrit.web import html, redirect
 
 COOKIE_NAME = "runrit_session"
 
+# The way onward, carried at the head of every account page: these pages
+# are rendered through runrit.pages.page, whose shell has no chrome.
+_NAV = ("<nav><a href=\"/\">The hall</a>"
+        "<a href=\"/account\">My account</a>"
+        "<a href=\"/logout\">Sign out</a></nav>")
+
 
 # ---------------------------------------------------------------- helpers
 
@@ -43,13 +49,13 @@ def _checkbox(ctx, name):
 
 def _bad_request(message):
     body = f"<h1>Bad request</h1><p>{esc(message)}</p>"
-    return html(page("Bad request", body), status=400)
+    return html(page("Bad request", _NAV + body), status=400)
 
 
 def _wardens_only():
     body = ("<h1>Wardens only</h1>"
             "<p>this register is kept by the hall's wardens.</p>")
-    return html(page("Wardens only", body), status=403)
+    return html(page("Wardens only", _NAV + body), status=403)
 
 
 def _parse_account_id(ctx):
@@ -87,7 +93,8 @@ def _set_header(response, name, value):
 
 def _account_page(ctx, notice=None, error=None):
     account = ctx.account
-    parts = ["<h1>My account</h1>"]
+    parts = [_NAV, "<h1>My account</h1>"]
+    parts.append('<p><a href="/">Back to the hall</a></p>')
     if notice:
         parts.append(f'<p class="notice">{esc(notice)}</p>')
     if error:
@@ -206,7 +213,7 @@ def post_sign_out_everywhere(ctx):
 # ---------------------------------------------------------------- Register
 
 def _register_page(ctx, notice=None, error=None):
-    parts = ["<h1>Accounts</h1>"]
+    parts = [_NAV, "<h1>Accounts</h1>"]
     if notice:
         parts.append(f'<p class="notice">{esc(notice)}</p>')
     if error:
