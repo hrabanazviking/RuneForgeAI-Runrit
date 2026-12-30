@@ -165,3 +165,44 @@ Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: runrit/stones
 7. runrit/config.py Config.__post_init__: reject cache_dir equal to files_dir or metadata directory before initialization rather than risk cache and canonical storage overlapping; exercise isolated equal and distinct paths.
 
 Limitations: Static proposal-only; no execution or changes. Limited to inspected source and compared cumulative ledger; no padding.
+
+
+## 2026-12-30
+
+Default branch `main` at [`3581eac7bc77`](https://github.com/hrabanazviking/RuneForgeAI-Runrit/tree/3581eac7bc77a1a7c141d0348560299f052bb513); public, active.
+
+Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: Static pinned-source review of runrit/media/probe.py; README and cumulative dated SAGA_IDEAS.md compared including December 29. No execution. Second sample: runrit/media/alttext.py, runrit/media/layout.py. Compared prior ledger for these symbols.
+
+1. **runrit/media/probe.py _boxes** — Refuse child boxes extending beyond parent boundary even if remaining bytes exist in the file.
+   - Payoff: Keep parser hierarchy honest on malformed container.
+   - Check: Synthetic nested box whose declared size crosses parent.
+2. **runrit/media/probe.py _mp4** — Check mvhd payload length for selected version before unpack and classify unsupported versions.
+   - Payoff: Return consistent ProbeError rather than struct exception.
+   - Check: Truncated v1 and unknown-version fake boxes.
+3. **runrit/media/probe.py _mp4** — Label fallback dimensions from a non-video track independently from verified video-track dimensions.
+   - Payoff: Avoid unqualified dimension metadata.
+   - Check: Fixture with only non-video track header.
+4. **runrit/media/probe.py _mp3** — Count only complete frame bytes or mark an incomplete tail, not a full frame inferred solely from header.
+   - Payoff: More accurate duration for truncated input.
+   - Check: Toy header and partial frame compared with complete frame.
+5. **runrit/media/probe.py _mp3** — Compute duration per frame using its own sample rate, or reject incompatible mixed-stream rates.
+   - Payoff: Avoid dividing mixed samples by first stream rate.
+   - Check: Synthetic two valid frames with different sample-rate headers.
+6. **runrit/media/probe.py probe_file** — Define bounded metadata reading strategy with explicit incomplete status for formats requiring later offsets; avoid unconditional whole-file read.
+   - Payoff: Lower memory load for large media.
+   - Check: Sparse synthetic file with late MP4 metadata and configured cap.
+7. **runrit/media/alttext.py can_mend** — Return false for malformed unhashable role values rather than leaking set-membership TypeError; retain defined role ladder.
+   - Payoff: Stable authorization predicate for ordinary malformed metadata.
+   - Check: List, dict and valid rune-keeper fixture.
+8. **runrit/media/alttext.py Holder.__post_init__** — Require meaningful nonempty display name or explicit unknown label for audit records.
+   - Payoff: Avoid anonymous-looking mends despite valid role.
+   - Check: Synthetic blank and valid holder labels.
+9. **runrit/media/layout.py viewer_bar** — Use explicit unknown media kind instead of pretending missing kind is Picture.
+   - Payoff: Truthful viewer label.
+   - Check: Empty kind and actual picture fixture.
+10. **runrit/media/layout.py viewer_bar** — Distinguish one unavailable dimension from no dimensions and optionally surface partial metadata.
+   - Payoff: Improve diagnosis of limited probe results.
+   - Check: Width only versus both null or both present.
+
+Coverage note: Ten qualifying proposals; bounded sample, no execution.
+
