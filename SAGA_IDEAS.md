@@ -206,3 +206,31 @@ Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: Static pinned
 
 Coverage note: Ten qualifying proposals; bounded sample, no execution.
 
+
+
+## 2026-12-31
+
+Default branch `main` at [`5dcc2ff3a035`](https://github.com/hrabanazviking/RuneForgeAI-Runrit/tree/5dcc2ff3a035bb736bbc64fd3f7fce82149cb6f5); public, active.
+
+Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: bounded pinned-source sample and cumulative idea-ledger comparison. No execution.
+
+1. **runrit/store.py Store.rename** — Sync both source and destination directory boundaries for cross-directory moves under tested supported durability semantics.
+   - Payoff: Durable rename survives a crash on the supported filesystem.
+   - Check: Inject sync failure and compare documented recovery; test same-directory versus cross-directory moves.
+2. **runrit/store.py Store.read_with_hash** — Expose an optional bounded streaming hash-only accessor for callers needing identity but not document bytes.
+   - Payoff: Avoid unnecessary whole-file memory allocation for large media.
+   - Check: Compare incremental digest against read_with_hash on empty and large generated fixtures.
+3. **runrit/store.py Store.list_files** — Offer immutable snapshot descriptors to library-browser callers instead of mutable live registry objects.
+   - Payoff: Keeps listing state consistent during subsequent renames.
+   - Check: Capture list then rename in isolated fixture; verify old snapshot remains unchanged.
+4. **runrit/sharing/copy.py ROLE_GLOSSES** — Generate a cross-check between the displayed role glosses and the implemented role contract, without changing authorization.
+   - Payoff: Avoid misleading reader/steward help as permissions evolve.
+   - Check: Compare each named role's ordinary advertised actions against a fixture capability matrix.
+5. **runrit/media/layout.py fit_box/fill_box** — Add property tests for containment in fit and coverage in fill across odd and prime source/view dimensions.
+   - Payoff: Catches off-by-one regressions independently of aspect-error tests.
+   - Check: Enumerate bounded positive dimension tuples and verify every edge obeys containment or coverage.
+6. **runrit/media/layout.py viewer_bar** — Introduce a typed internal viewer metadata structure while preserving the legacy dictionary adapter's field names.
+   - Payoff: Reduces confusion between displayed dimensions and raw duration/size fields.
+   - Check: Round-trip representative media records and compare existing serialized keys.
+
+Coverage note: 6 qualifying public proposals; bounded sample, no code changes or tests executed.
