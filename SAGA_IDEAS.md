@@ -234,3 +234,43 @@ Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: bounded pinne
    - Check: Round-trip representative media records and compare existing serialized keys.
 
 Coverage note: 6 qualifying public proposals; bounded sample, no code changes or tests executed.
+
+
+## 2027-01-01
+
+Default branch `main` at [`e4aa36f21df8`](https://github.com/hrabanazviking/RuneForgeAI-Runrit/tree/e4aa36f21df8cffdaf8a36269cdbb19c5ed8a263); public, active.
+
+Proposal-only review by Sága | RuneForgeAI Research Skald. Scope: bounded pinned-source sample and cumulative idea-ledger comparison. No execution.
+
+1. **runrit/cache.py FileCache.background_check** — Report deletion to observers: Handle a missing-store state distinctly from the next revision and let the observer react without rewriting cached text.
+   - Payoff: Preserve offline drafts when a document disappears.
+   - Check: Mock store deletion then verify one explicit notification..
+2. **runrit/cache.py FileCache.background_check** — Coalesce duplicate observers: Maintain one watcher per file with explicit subscriber lifetime rather than a daemon per viewer.
+   - Payoff: Reduce redundant store reads with multiple editor tabs.
+   - Check: Register two observers; count polling reads and cancel each independently..
+3. **runrit/cache.py FileCache.check_freshness** — Differentiate transient read errors: Return a distinct inaccessible state for transport/I/O failure instead of calling all exceptions missing.
+   - Payoff: More honest reconnect status.
+   - Check: Missing file, timeout and valid fixture..
+4. **runrit/config.py load_config** — Diagnose configuration I/O failure: Convert ordinary file permission errors to ConfigError naming only configuration path and cause class.
+   - Payoff: Actionable startup failure.
+   - Check: Mock open permission error and malformed TOML..
+5. **runrit/cache.py FileCache.background_check** — Validate poll interval: Require a finite positive interval with documented lower limit before starting a thread.
+   - Payoff: Avoid accidental spin polling.
+   - Check: Zero, negative, NaN and standard interval fixtures..
+6. **runrit/stones.py StoneStore.cut** — Make first-stone word delta explicit: Record whether the baseline is empty by design versus a previous stone, without changing word-delta values.
+   - Payoff: New file history remains interpretable.
+   - Check: Compare first cut and later cut from empty content..
+7. **runrit/stones.py StoneStore.cut** — Expose fold outcome: Return an optional operation receipt marking new stone versus folded settle, preserving the existing Stone return adapter.
+   - Payoff: Clients can update history without another listing request.
+   - Check: Two saves inside and outside fixed window..
+8. **runrit/stones.py StoneStore.restore** — Preserve explicit restore source ID: Add machine-readable source-stone identity to restore-created card rather than depend on note narration.
+   - Payoff: Stronger history lineage and independent undo explanation.
+   - Check: Restore an earlier fictional card and inspect new source binding..
+9. **runrit/stones.py StoneStore.name_stone** — Validate display-name boundary: Specify length and empty-name behavior for a user-controlled display name before saving metadata.
+   - Payoff: Avoid UI truncation ambiguity.
+   - Check: Empty, whitespace, Unicode and long labels..
+10. **runrit/errors.py TwoCarvers.as_dict** — Add machine-readable next-step category: Expose optional recovery action enum separately from translated prose remedy, preserving existing keys.
+   - Payoff: Agents can branch without parsing human text.
+   - Check: Compare serialized conflict and ordinary error fixtures..
+
+Coverage note: 10 qualifying public proposals; bounded sample, no code changes or tests executed.
